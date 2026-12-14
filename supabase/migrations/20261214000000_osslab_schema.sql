@@ -1,5 +1,6 @@
 -- =====================================================================
 -- OSSLAB · Esquema Supabase propuesto (v2) · 14 diciembre 2026
+-- v2.2: perfil automático al registrarse, create_academy, search_path y vistas con RLS.
 -- v2.1: salir de la academia → pendientes = no validadas (leave_academy).
 -- v2: solicitudes de unión, asistencia marcada por alumno / validada por profesor,
 --     y validación de clases en mat_logs (solo cuentan las validadas).
@@ -224,7 +225,7 @@ create table attendance (
 );
 
 -- Al cerrar una clase, lo marcado por alumnos y no aceptado pasa a 'rejected'.
-create or replace function close_session() returns trigger language plpgsql as $$
+create or replace function close_session() returns trigger language plpgsql set search_path = public as $$
 begin
   if new.done and not old.done then
     update attendance set status = 'rejected', updated_at = now()
@@ -573,7 +574,7 @@ create table karma_ledger (
 -- =====================================================================
 -- 8. VISTAS (rankings y percentiles que hoy son datos de ejemplo)
 -- =====================================================================
-create view academy_attendance_rank as
+create view academy_attendance_rank with (security_invoker = true) as
   select m.academy_id, m.id as membership_id, m.name, m.grp,
          count(a.*) filter (where a.status = 'present' and s.date >= current_date - 28) as classes_4w
   from memberships m
@@ -583,10 +584,10 @@ create view academy_attendance_rank as
   group by m.academy_id, m.id, m.name, m.grp;
 
 -- Clases que cuentan para el alumno (racha, nivel, horas, progreso).
-create view counted_mat_logs as
+create view counted_mat_logs with (security_invoker = true) as
   select * from mat_logs where validation in ('none','validated');
 
-create view athlete_constancy as
+create view athlete_constancy with (security_invoker = true) as
   select p.id as user_id, p.belt, p.city,
          count(l.*) filter (where l.date >= current_date - 28) as mat_4w
   from profiles p left join mat_logs l on l.user_id = p.id
@@ -594,7 +595,7 @@ create view athlete_constancy as
   group by p.id, p.belt, p.city;
 
 -- Cuando el profesor valida o rechaza, se actualiza el registro del alumno.
-create or replace function sync_mat_validation() returns trigger language plpgsql security definer as $$
+create or replace function sync_mat_validation() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   update mat_logs l set
     validation = case when new.status = 'present' then 'validated'::validation_t
@@ -610,7 +611,7 @@ create trigger trg_sync_mat_validation after insert or update of status on atten
 
 -- Canje de código: crea la solicitud (el alumno no puede leer academies sin ser miembro).
 create or replace function request_join(p_code text, p_name text, p_share boolean)
-returns uuid language plpgsql security definer as $$
+returns uuid language plpgsql security definer set search_path = public as $$
 declare a uuid; r uuid; pr profiles%rowtype;
 begin
   select id into a from academies where upper(code) = upper(trim(p_code));
@@ -628,7 +629,7 @@ end $$;
 
 -- Salir de la academia: las clases pendientes pasan a 'rejected' (no cuentan nunca).
 -- Solo siguen contando las ya validadas y las que registre desde ese momento como independiente.
-create or replace function leave_academy(p_academy uuid) returns void language plpgsql security definer as $$
+create or replace function leave_academy(p_academy uuid) returns void language plpgsql security definer set search_path = public as $$
 declare m uuid;
 begin
   select id into m from memberships where academy_id = p_academy and profile_id = auth.uid();
@@ -657,10 +658,10 @@ alter publication supabase_realtime add table
 -- =====================================================================
 -- 10. SEGURIDAD (RLS) · mínimo imprescindible
 -- =====================================================================
-create or replace function is_staff(a uuid) returns boolean language sql stable security definer as $$
+create or replace function is_staff(a uuid) returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from academy_staff where academy_id = a and user_id = auth.uid())
 $$;
-create or replace function my_membership(a uuid) returns uuid language sql stable security definer as $$
+create or replace function my_membership(a uuid) returns uuid language sql stable security definer set search_path = public as $$
   select id from memberships where academy_id = a and profile_id = auth.uid() limit 1
 $$;
 
@@ -764,5 +765,43 @@ create policy read on challenges for select using (true);
 alter table academy_invites enable row level security;
 create policy staff_all on academy_invites for all using (is_staff(academy_id));
 -- El canje del código se hace con una función RPC (join_academy(code)) con security definer.
+
+
+-- =====================================================================
+-- 11. ALTA DE USUARIOS Y DE ACADEMIAS (v2.2)
+-- =====================================================================
+-- Crea el perfil automáticamente al registrarse.
+create or replace function handle_new_user() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into profiles(id, full_name) values (new.id, coalesce(new.raw_user_meta_data->>'full_name', null))
+  on conflict (id) do nothing;
+  return new;
+end $$;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function handle_new_user();
+
+-- Crear una academia: quien la crea queda como dueño (sin esto nadie podría insertarla por RLS).
+create or replace function create_academy(p_name text, p_city text, p_code text, p_season_start date default current_date)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare a uuid;
+begin
+  if auth.uid() is null then raise exception 'no_autenticado'; end if;
+  insert into academies(name, city, code, season_start) values (p_name, p_city, upper(trim(p_code)), p_season_start)
+  returning id into a;
+  insert into academy_staff(academy_id, user_id, role) values (a, auth.uid(), 'owner');
+  update profiles set role = 'owner' where id = auth.uid() and role = 'athlete';
+  return a;
+end $$;
+
+alter table academy_staff enable row level security;
+create policy self_read on academy_staff for select using (user_id = auth.uid() or is_staff(academy_id));
+
+-- Las funciones solo las pueden llamar usuarios con sesión iniciada.
+revoke execute on function request_join(text, text, boolean) from public, anon;
+revoke execute on function leave_academy(uuid) from public, anon;
+revoke execute on function create_academy(text, text, text, date) from public, anon;
+grant execute on function request_join(text, text, boolean) to authenticated;
+grant execute on function leave_academy(uuid) to authenticated;
+grant execute on function create_academy(text, text, text, date) to authenticated;
 
 -- Storage: buckets 'clips' (vídeo), 'photos' (fotos de perfil y de técnica), 'avatars'.
