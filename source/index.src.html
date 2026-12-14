@@ -5950,7 +5950,7 @@ var qrcode = function() {
    Si se dejan vacías, la app funciona sin cuentas (solo en este dispositivo). */
 /* Modo mínimo de Comunidad y Servicios: desactivado. Para activarlo, define window.OSSLAB_MINI=true antes de cargar la app. */
 const MINI_COM=!!window.OSSLAB_MINI&&!window.OSSLAB_FULL,MINI_SVC=!!window.OSSLAB_MINI&&!window.OSSLAB_FULL;
-const SUPA={url:'',key:''};
+const SUPA={url:'https://deblsqgtvwpkrfigqpct.supabase.co',key:'sb_publishable_PRXFO_h8ZX-Ly13IWrwsiQ_OgP1U650'}; /* clave pública: la seguridad la dan las reglas RLS */
 
 /* ---------- i18n ---------- */
 const L=(es,en)=>S.lang==='en'?en:es;
@@ -8204,7 +8204,7 @@ const _save14=save;save=function(){if(!S._pulling)S.localAt=new Date().toISOStri
 function afterLogin(){ACC.busy=true;render();const id=uid();
  return Promise.all([sb(`/rest/v1/profiles?id=eq.${id}&select=*`),sb(`/rest/v1/app_state?user_id=eq.${id}&select=state,updated_at`)]).then(([pr,st])=>{const p=pr&&pr[0],r=st&&st[0];
   if(r&&r.state&&(!S.a||!S.localAt||new Date(r.updated_at)>new Date(S.localAt))){S._pulling=true;const keepLang=S.lang;Object.assign(S,r.state);S.lang=keepLang||S.lang;S.syncAt=r.updated_at;S._pulling=false;if(S.a){S.phaseApp=true}}
-  if(p){applyProfile(p);S.profileDone=true;ACC.local=false;ACC.step='done';S.acctOpen=false;S.view=S.phaseApp?'prof':null}else{ACC.step='profile';ACC.local=false;ACC.form=formDefaults()}
+  if(p&&p.name){applyProfile(p);S.profileDone=true;ACC.local=false;ACC.step='done';S.acctOpen=false;S.view=S.phaseApp?'prof':null}else{ACC.step='profile';ACC.local=false;ACC.form=formDefaults()}
   ACC.busy=false;save();render();if(!r||new Date(r.updated_at)<=new Date(S.localAt||0))pushState()}).catch(e=>{ACC.busy=false;ACC.err=accErr(e);render()})}
 function formDefaults(){const p=prof(),a=S.a||{},pp=S.pendingProfile||{};return {name:p.name||pp.name||'',birth:pp.birth_year||p.birth||'',sex:p.sexX?'x':(p.sex||pp.sex||''),weight:p.weight||a.weight||pp.weight_kg||'',height:p.height||pp.height_cm||'',belt:a.belt||pp.belt||'blanco',stripes:a.stripes||String(pp.stripes||0),academy:p.acadTxt||pp.academy||'',city:p.city||pp.city||'',niggles:(a.pain||pp.niggles||[]).slice()}}
 function formOk(f){const yr=new Date().getFullYear();return f.name.trim().length>=2&&+f.birth>=1930&&+f.birth<=yr-14&&['m','f','x'].includes(f.sex)&&+f.weight>=35&&+f.weight<=200}
@@ -11437,6 +11437,7 @@ welcomeHTML=function(){const own=!!(S.a&&!S.example&&S.phaseApp);
 <button class="cv49-go" data-act="${main[0]}"><span>${main[1]}</span>${ic('ArrowRight')}</button>
 <p class="cv49-sub">${main[2]}</p>
 <p class="cv49-links"><button class="link" data-act="see-example">${L('Ver un ejemplo','See an example')}</button><span>·</span><button class="link" data-sc="enter">${L('¿Diriges una academia?','Run an academy?')}</button></p>
+${typeof supaOn==='function'&&supaOn()&&!uid()?`<p class="cv49-links"><button class="link" data-act="acct-open">${L('¿Ya tienes cuenta? Entrar','Have an account? Sign in')}</button></p>`:''}
 </div>${loginInfo()}</div>`};
 
 

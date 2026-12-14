@@ -6,6 +6,7 @@ y preparar el estado interno de la app (S, SC, matRaw()...).
 El index.html del repositorio no se modifica.
 """
 import os
+import re
 import tempfile
 
 import pytest
@@ -15,21 +16,36 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.join(ROOT, 'index.html')
 ANCHOR = 'if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)'
 HOOK = 'window.__ossEval=c=>eval(c);'
+SUPA_RE = re.compile(r"const SUPA=\{url:'[^']*',key:'[^']*'\};")
 CLEAN = "document.querySelectorAll('.tipov,#tiplayer,.xpfly,.lvlup').forEach(e=>e.remove())"
 
 PERFIL = dict(modal='gi', belt='azul', anim='lobo', lose='montada',
               bjj=[0, 2, 4], gym=[1, 3], city='Alicante')
 
 
-@pytest.fixture(scope='session')
-def app_url():
+def _test_copy(cloud):
     html = open(APP, encoding='utf8').read()
     assert html.count(ANCHOR) == 1, 'No se encuentra el punto de inserción del gancho de pruebas'
     html = html.replace(ANCHOR, HOOK + ANCHOR, 1)
+    assert len(SUPA_RE.findall(html)) == 1, 'No se encuentra la configuración de Supabase (const SUPA)'
+    if not cloud:
+        # Sin nube: la app funciona solo en el navegador, como sin conexión.
+        html = SUPA_RE.sub("const SUPA={url:'',key:''};", html)
     d = tempfile.mkdtemp(prefix='osslab_test_')
     path = os.path.join(d, 'index.html')
     open(path, 'w', encoding='utf8').write(html)
     return 'file://' + path
+
+
+@pytest.fixture(scope='session')
+def app_url():
+    return _test_copy(cloud=False)
+
+
+@pytest.fixture(scope='session')
+def cloud_url():
+    """Copia con Supabase activado (las llamadas se simulan en cada test)."""
+    return _test_copy(cloud=True)
 
 
 @pytest.fixture(scope='session')
@@ -115,5 +131,13 @@ class App:
 def app(browser, app_url):
     page = browser.new_page(viewport={'width': 390, 'height': 844})
     a = App(page, app_url)
+    yield a
+    page.close()
+
+
+@pytest.fixture
+def cloud_app(browser, cloud_url):
+    page = browser.new_page(viewport={'width': 390, 'height': 844})
+    a = App(page, cloud_url)
     yield a
     page.close()
