@@ -5950,7 +5950,7 @@ var qrcode = function() {
    Si se dejan vacías, la app funciona sin cuentas (solo en este dispositivo). */
 /* Modo mínimo de Comunidad y Servicios: desactivado. Para activarlo, define window.OSSLAB_MINI=true antes de cargar la app. */
 const MINI_COM=!!window.OSSLAB_MINI&&!window.OSSLAB_FULL,MINI_SVC=!!window.OSSLAB_MINI&&!window.OSSLAB_FULL;
-const SUPA={url:'',key:''};
+const SUPA={url:'https://deblsqgtvwpkrfigqpct.supabase.co',key:'sb_publishable_PRXFO_h8ZX-Ly13IWrwsiQ_OgP1U650'}; /* clave pública: la seguridad la dan las reglas RLS */
 
 /* ---------- i18n ---------- */
 const L=(es,en)=>S.lang==='en'?en:es;
@@ -8204,7 +8204,7 @@ const _save14=save;save=function(){if(!S._pulling)S.localAt=new Date().toISOStri
 function afterLogin(){ACC.busy=true;render();const id=uid();
  return Promise.all([sb(`/rest/v1/profiles?id=eq.${id}&select=*`),sb(`/rest/v1/app_state?user_id=eq.${id}&select=state,updated_at`)]).then(([pr,st])=>{const p=pr&&pr[0],r=st&&st[0];
   if(r&&r.state&&(!S.a||!S.localAt||new Date(r.updated_at)>new Date(S.localAt))){S._pulling=true;const keepLang=S.lang;Object.assign(S,r.state);S.lang=keepLang||S.lang;S.syncAt=r.updated_at;S._pulling=false;if(S.a){S.phaseApp=true}}
-  if(p){applyProfile(p);S.profileDone=true;ACC.local=false;ACC.step='done';S.acctOpen=false;S.view=S.phaseApp?'prof':null}else{ACC.step='profile';ACC.local=false;ACC.form=formDefaults()}
+  if(p&&p.name){applyProfile(p);S.profileDone=true;ACC.local=false;ACC.step='done';S.acctOpen=false;S.view=S.phaseApp?'prof':null}else{ACC.step='profile';ACC.local=false;ACC.form=formDefaults()}
   ACC.busy=false;save();render();if(!r||new Date(r.updated_at)<=new Date(S.localAt||0))pushState()}).catch(e=>{ACC.busy=false;ACC.err=accErr(e);render()})}
 function formDefaults(){const p=prof(),a=S.a||{},pp=S.pendingProfile||{};return {name:p.name||pp.name||'',birth:pp.birth_year||p.birth||'',sex:p.sexX?'x':(p.sex||pp.sex||''),weight:p.weight||a.weight||pp.weight_kg||'',height:p.height||pp.height_cm||'',belt:a.belt||pp.belt||'blanco',stripes:a.stripes||String(pp.stripes||0),academy:p.acadTxt||pp.academy||'',city:p.city||pp.city||'',niggles:(a.pain||pp.niggles||[]).slice()}}
 function formOk(f){const yr=new Date().getFullYear();return f.name.trim().length>=2&&+f.birth>=1930&&+f.birth<=yr-14&&['m','f','x'].includes(f.sex)&&+f.weight>=35&&+f.weight<=200}
@@ -11437,6 +11437,7 @@ welcomeHTML=function(){const own=!!(S.a&&!S.example&&S.phaseApp);
 <button class="cv49-go" data-act="${main[0]}"><span>${main[1]}</span>${ic('ArrowRight')}</button>
 <p class="cv49-sub">${main[2]}</p>
 <p class="cv49-links"><button class="link" data-act="see-example">${L('Ver un ejemplo','See an example')}</button><span>·</span><button class="link" data-sc="enter">${L('¿Diriges una academia?','Run an academy?')}</button></p>
+${typeof supaOn==='function'&&supaOn()&&!uid()?`<p class="cv49-links"><button class="link" data-act="acct-open">${L('¿Ya tienes cuenta? Entrar','Have an account? Sign in')}</button></p>`:''}
 </div>${loginInfo()}</div>`};
 
 
@@ -11794,12 +11795,154 @@ ${mine.length?`<ul class="at54-l">${mine.map(e=>{const x=lab[st(e)];return `<li>
 const _act56=act26;act26=function(t,act,v){if(act==='att-coach'){const d=linkAcad();const key=v,dd=key.split('|')[0],c=d&&d.classes.find(x=>x.id===key.split('|')[1]),ds=(t&&t.dataset)||{};matRaw().push({date:dd,type:ds.t,min:c?c.dur:60,rpe:+ds.r,ak:key,fromCoach:true,ok:true});S.example=false;save();render();return true}return _act56(t,act,v)};
 const _r56=render;render=function(){try{ensureMat()}catch(e){}_r56.apply(this,arguments)};
 
+
+/* ================= v57 · Tus primeros 90 días (cinturón blanco sin rayas) ================= */
+/* Fase de iniciación en 3 etapas: Sobrevivir (sem. 1-3), Escapar (4-8) y Tu primer juego (9-13).
+   Se activa al registrarse un blanco con 0 rayas. Se guarda en S.ini (y en la nube con el resto del estado). */
+const I90=[
+ {k:'sob',w:[1,3],ic:'Shield',n:{es:'Sobrevivir',en:'Survive'},
+  m:{es:'Que te cueste mucho que te finalicen. Vas a estar casi siempre abajo: cada minuto que aguantas es aprendizaje.',en:'Make yourself hard to submit. You will spend most rolls underneath: every minute you last is learning.'},
+  keys:[{es:'Brazos doblados y codos pegados: no empujes con el brazo estirado.',en:'Bent arms, elbows tight: never push with a straight arm.'},
+   {es:'Protege el cuello: una mano cerca de la solapa.',en:'Protect your neck: keep a hand near your collar.'},
+   {es:'Ponte de lado, no plano de espaldas, para mover la cadera y hacer marcos.',en:'Get on your side, not flat on your back, so you can move your hips and frame.'},
+   {es:'Respira largo por la nariz, sobre todo cuando te aplastan.',en:'Breathe long through your nose, especially when you are pinned.'}],
+  t:{es:'Aguantas 1 minuto en montada, lateral y espalda contra alguien de tu nivel sin que te finalice, sin estirar los brazos y palmeando a tiempo.',en:'You last 1 minute under mount, side control and back against someone at your level without being submitted, without straightening your arms and tapping in time.'}},
+ {k:'esc',w:[4,8],ic:'Target',n:{es:'Escapar',en:'Escape'},
+  m:{es:'Salir de las posiciones malas y volver a tu guardia.',en:'Get out of bad positions and back to your guard.'},
+  keys:[{es:'Montada: aprende el upa (puente y giro) y el codo-rodilla, y encadénalos: si uno falla, el rival te abre el otro.',en:'Mount: learn the upa (bridge and roll) and the elbow-knee escape, and chain them: when one fails, the other opens.'},
+   {es:'Upa: atrapa brazo y pie del mismo lado y haz el puente hacia ese lado.',en:'Upa: trap the arm and foot on the same side and bridge to that side.'},
+   {es:'Lateral: marcos y fuga de cadera para recuperar la guardia. Es tu prioridad cuando te pasan.',en:'Side control: frames and hip escape to recover guard. Your priority when your guard is passed.'}],
+  t:{es:'Contra alguien que resiste al 50 %, escapas de montada y de lateral 1 de cada 3 veces, y en las rolas consigues al menos un escape por clase.',en:'Against 50 % resistance you escape mount and side control 1 in 3 times, and you get at least one escape per class in rolls.'}},
+ {k:'jue',w:[9,13],ic:'Flag',n:{es:'Tu primer juego',en:'Your first game'},
+  m:{es:'Una guardia, una barrida, un pase y un control arriba. Nada más: importa la calidad, no la cantidad.',en:'One guard, one sweep, one pass and one top control. Nothing else: quality over quantity.'},
+  keys:[{es:'Empieza por la guardia cerrada.',en:'Start with closed guard.'},
+   {es:'Pregunta a tu profe qué barrida y qué pase encajan con lo que enseña.',en:'Ask your coach which sweep and pass fit what they teach.'},
+   {es:'Escribe abajo tu juego y repítelo en cada rola.',en:'Write your game below and repeat it in every roll.'}],
+  t:{es:'Desde tu guardia barres 1 de cada 3 rondas situacionales, y arriba pasas y aguantas el lateral 3 segundos.',en:'From your guard you sweep 1 in 3 situational rounds, and on top you pass and hold side control for 3 seconds.'}}];
+const I90_WEEK=[{es:'2 o 3 clases, con un día de descanso completo',en:'2 or 3 classes, with one full rest day'},
+ {es:'Una meta de proceso antes de cada rola («hoy no estiro los brazos»)',en:'One process goal before each roll ("today I keep my arms bent")'},
+ {es:'5 minutos de diario al salir de clase',en:'5 minutes of journal after class'},
+ {es:'Ducha después de entrenar y kimono lavado tras cada uso',en:'Shower after training and wash your gi after every use'},
+ {es:'7 horas de sueño o más',en:'7 hours of sleep or more'}];
+const I90_MONTH=[[{es:'He pasado la prueba de Sobrevivir',en:'I passed the Survive test'},{es:'He preguntado a mi profe qué mejorar primero',en:'I asked my coach what to improve first'}],
+ [{es:'Encadeno el upa y el codo-rodilla',en:'I chain the upa and the elbow-knee'},{es:'Recupero la guardia desde el lateral',en:'I recover guard from side control'}],
+ [{es:'Tengo elegidos mi guardia, barrida, pase y control',en:'I have chosen my guard, sweep, pass and control'},{es:'He releído mi diario y veo cuánto he avanzado',en:'I re-read my journal and see how far I have come'}]];
+const I90_TAP=[{es:'Llaves de rodilla y de talón: palmea antes de sentir dolor. La rodilla avisa tarde.',en:'Knee and heel locks: tap before you feel pain. The knee warns late.'},
+ {es:'Todo lo que retuerce el cuello: palmea, aunque no sea una llave «oficial».',en:'Anything that cranks your neck: tap, even if it is not an "official" submission.'},
+ {es:'Llaves de brazo: palmea cuando el codo llega al límite. En torneos, el codo es la articulación que más se lesiona.',en:'Armlocks: tap when the elbow reaches its limit. In tournaments the elbow is the most injured joint.'},
+ {es:'Si te levantan estando en un triángulo: suelta. Ninguna llave vale tu cuello.',en:'If they lift you while you hold a triangle: let go. No submission is worth your neck.'},
+ {es:'Cuando tu compañero palmea: suelta al instante.',en:'When your partner taps: let go instantly.'}];
+const I90_JR=[['tec',{es:'Técnica que vimos y 2-3 detalles clave',en:'Technique we saw and 2-3 key details'}],['meta',{es:'Mi meta de proceso en las rolas',en:'My process goal in rolls'}],
+ ['atasco',{es:'Dónde me finalizaron o me atasqué (posición, no persona)',en:'Where I got submitted or stuck (position, not person)'}],['ok',{es:'Qué me funcionó',en:'What worked'}],['next',{es:'Qué pregunto o pruebo la próxima vez',en:'What I ask or try next time'}]];
+const I90_GAME=[['guard',{es:'Mi guardia',en:'My guard'}],['sweep',{es:'Mi barrida',en:'My sweep'}],['pass',{es:'Mi pase',en:'My pass'}],['ctrl',{es:'Mi control arriba',en:'My top control'}]];
+
+function i90Eligible(){return !!(S.a&&S.a.belt==='blanco'&&!(+S.a.stripes||0))}
+function i90On(){return !!(S.ini&&!S.ini.off&&S.phaseApp&&!S.example)}
+function i90Day(){if(!S.ini)return 0;return Math.max(0,Math.round((new Date(iso(today()))-new Date(S.ini.start))/864e5))}
+function i90Week(){return Math.min(14,Math.floor(i90Day()/7)+1)}
+function i90Phase(w){w=w||i90Week();return w<=3?0:w<=8?1:2}
+function i90Month(){return Math.min(2,Math.floor(i90Day()/30))}
+function i90Start(){if(S.ini||!i90Eligible()||!S.phaseApp||S.example)return;S.ini={start:iso(today()),intro:false,pass:{},wk:{},mo:{},game:{},jr:[]};}
+
+/* Tarjeta en Hoy */
+function i90Card(){if(!i90On())return '';const w=i90Week();
+ if(w>13)return `<section class="i90c done"><p class="i90k">${ic('Medal')} ${L('Tus primeros 90 días','Your first 90 days')}</p><h3>${L('¡Completados!','Completed!')}</h3><p class="i90s">${L('Relee tu diario y pregunta a tu profe cuánto te falta para la primera raya.','Re-read your journal and ask your coach how far you are from your first stripe.')}</p><div class="i90b"><button class="cta sm" data-act="i90-open" data-v="diario">${ic('BookOpen')} ${L('Mi diario','My journal')}</button><button class="link" data-act="i90-hide">${L('Ocultar','Hide')}</button></div></section>`;
+ const p=i90Phase(w),P=I90[p],wk=(S.ini.wk[w]||[]).length,passed=!!S.ini.pass[P.k];
+ return `<section class="i90c"><p class="i90k">${ic(P.ic)} ${L('Tus primeros 90 días','Your first 90 days')} · ${L('semana','week')} ${w}/13</p>
+<div class="i90bar" role="img" aria-label="${L('Semana','Week')} ${w} ${L('de','of')} 13">${I90.map((x,i)=>`<span class="${i<p?'ok':i===p?'on':''}" style="flex:${x.w[1]-x.w[0]+1}"><i style="width:${i<p?100:i===p?Math.round((w-x.w[0]+.5)/(x.w[1]-x.w[0]+1)*100):0}%"></i></span>`).join('')}</div>
+<h3>${L('Fase','Phase')} ${p+1} · ${T(P.n)}</h3><p class="i90s">${T(P.m)}</p>
+<p class="i90m">${passed?`${ic('ShieldCheck')} ${L('Prueba de paso superada','Pass test done')}`:`${ic('Target')} ${L('Prueba de paso pendiente','Pass test pending')}`} · ${ic('ListChecks')} ${L('Hábitos','Habits')} ${wk}/5</p>
+<div class="i90b"><button class="cta sm" data-act="i90-open" data-v="fase">${L('Ver mi fase','See my phase')} ${ic('ArrowRight')}</button><button class="cta ghost sm" data-act="i90-open" data-v="diario">${ic('BookOpen')} ${L('Diario','Journal')}</button></div></section>`}
+
+/* Hoja con el detalle (bienvenida, fase, semana, palmear, diario) */
+function i90Sheet(){const U=S.i90UI;if(!U||!S.ini)return '';const w=Math.min(13,i90Week()),p=i90Phase(w);let body='';
+ const tabs=[['fase',L('Fase','Phase')],['semana',L('Semana','Week')],['palmear',L('Palmear','Tapping')],['diario',L('Diario','Journal')]];
+ const nav=`<div class="i90nav" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${U.v===k}" data-act="i90-open" data-v="${k}">${l}</button>`).join('')}</div>`;
+ if(U.v==='intro')body=`<p class="js-k">${ic('Medal')} ${L('Cinturón blanco · 0 rayas','White belt · 0 stripes')}</p><h2>${L('Tus primeros 90 días','Your first 90 days')}</h2>
+<p class="js-s">${L('Antes de técnicas sueltas, un orden: 3 fases con una misión y una prueba de paso cada una. El cómo exacto de cada técnica te lo enseña tu profe; aquí tienes el orden y el porqué.','Before random techniques, an order: 3 phases, each with a mission and a pass test. Your coach teaches you exactly how; here you get the order and the why.')}</p>
+<ol class="i90ph">${I90.map((x,i)=>`<li><span>${ic(x.ic)}</span><div><b>${L('Semanas','Weeks')} ${x.w[0]}–${x.w[1]} · ${T(x.n)}</b><small>${T(x.m)}</small></div></li>`).join('')}</ol>
+<div class="js-b"><button class="cta" data-act="i90-go">${L('Empezar mi semana 1','Start my week 1')} ${ic('ArrowRight')}</button><button class="cta ghost" data-act="i90-off">${L('Ya llevo tiempo entrenando','I have been training a while')}</button></div>`;
+ else if(U.v==='fase'){const P=I90[U.p!=null?U.p:p],passed=!!S.ini.pass[P.k];
+  body=`${nav}<div class="i90pp">${I90.map((x,i)=>`<button data-act="i90-ph" data-v="${i}" aria-pressed="${(U.p!=null?U.p:p)===i}">${i+1} · ${T(x.n)}</button>`).join('')}</div>
+<p class="js-k">${ic(P.ic)} ${L('Semanas','Weeks')} ${P.w[0]}–${P.w[1]}</p><h2>${T(P.n)}</h2><p class="js-s"><b>${L('Misión','Mission')}:</b> ${T(P.m)}</p>
+<ul class="i90ul">${P.keys.map(x=>`<li>${ic('Check')}<span>${T(x)}</span></li>`).join('')}</ul>
+<div class="i90t"><p class="js-k">${ic('Target')} ${L('Prueba de paso','Pass test')}</p><p class="js-s">${T(P.t)}</p><button class="i90chk${passed?' on':''}" data-act="i90-pass" data-v="${P.k}" aria-pressed="${passed}">${ic(passed?'ShieldCheck':'Shield')} ${passed?L('¡Superada!','Passed!'):L('La he superado','I passed it')}</button></div>
+${P.k==='jue'?`<div class="i90g"><p class="js-k">${ic('Flag')} ${L('Mi juego','My game')}</p>${I90_GAME.map(([k,l])=>`<label class="js-l">${T(l)}<input class="js-in i90in" data-i90g="${k}" value="${esc(S.ini.game[k]||'')}" maxlength="60" placeholder="${L('Pregúntaselo a tu profe','Ask your coach')}"></label>`).join('')}</div>`:''}`}
+ else if(U.v==='semana'){const mo=i90Month(),done=S.ini.wk[w]||[];
+  body=`${nav}<p class="js-k">${ic('Calendar')} ${L('Semana','Week')} ${w} ${L('de','of')} 13</p><h2>${L('Cada semana','Every week')}</h2>
+<div class="i90list">${I90_WEEK.map((x,i)=>`<button class="i90chk${done.includes(i)?' on':''}" data-act="i90-wk" data-v="${i}" aria-pressed="${done.includes(i)}">${ic(done.includes(i)?'Check':'ListChecks')} ${T(x)}</button>`).join('')}</div>
+${I90_MONTH.map((m,mi)=>`<p class="js-k${mi>mo?' i90lo':''}">${ic('Flag')} ${L('Al final del mes','End of month')} ${mi+1}</p><div class="i90list">${m.map((x,i)=>{const key=mi+'-'+i,on=!!S.ini.mo[key];return `<button class="i90chk${on?' on':''}" data-act="i90-mo" data-v="${key}" aria-pressed="${on}">${ic(on?'Check':'ListChecks')} ${T(x)}</button>`}).join('')}</div>`).join('')}`}
+ else if(U.v==='palmear')body=`${nav}<p class="js-k">${ic('Hand')} ${L('No se negocian','Non-negotiable')}</p><h2>${L('Cuándo palmear','When to tap')}</h2><ul class="i90ul">${I90_TAP.map(x=>`<li>${ic('ShieldCheck')}<span>${T(x)}</span></li>`).join('')}</ul>`;
+ else if(U.v==='diario'){const J=U.jr||{};const last=(S.ini.jr||[]).slice(-5).reverse();
+  body=`${nav}<p class="js-k">${ic('BookOpen')} ${L('5 minutos al salir de clase','5 minutes after class')}</p><h2>${L('Mi diario','My journal')}</h2>
+${I90_JR.map(([k,l])=>`<label class="js-l">${T(l)}<textarea class="js-in i90ta" data-i90j="${k}" rows="2" maxlength="280">${esc(J[k]||'')}</textarea></label>`).join('')}
+<div class="i90seg">${[['si',L('Cumplí mi meta','Met my goal')],['no',L('No la cumplí','Missed it')]].map(([k,l])=>`<button data-act="i90-jm" data-v="${k}" aria-pressed="${J.cum===k}">${l}</button>`).join('')}</div>
+<div class="js-b"><button class="cta" data-act="i90-jr">${L('Guardar el día','Save today')}</button></div>
+${last.length?`<p class="js-k">${L('Últimos días','Recent days')}</p>${last.map(e=>`<div class="i90e"><b>${esc(e.date)} · ${L('sem.','wk')} ${e.w}${e.cum?` · ${e.cum==='si'?L('meta cumplida','goal met'):L('meta no cumplida','goal missed')}`:''}</b>${I90_JR.filter(([k])=>e[k]).map(([k,l])=>`<small><i>${T(l)}:</i> ${esc(e[k])}</small>`).join('')}</div>`).join('')}`:''}`}
+ return `<div class="js-ov i90ov" role="dialog" aria-modal="true" aria-label="${L('Tus primeros 90 días','Your first 90 days')}"><div class="js-card"><button class="js-x" data-act="i90-close" aria-label="${L('Cerrar','Close')}">${ic('X')}</button>${body}</div></div>`}
+
+function i90Jr(){const U=S.i90UI;if(!U)return;U.jr=U.jr||{};document.querySelectorAll('#i90-root [data-i90j]').forEach(e=>{U.jr[e.dataset.i90j]=e.value})}
+function i90Act(act,v){const U=S.i90UI,w=Math.min(13,i90Week());
+ if(act==='i90-open'){if(U&&U.v==='diario')i90Jr();S.i90UI={v,p:null,jr:U&&U.jr};render();return true}
+ if(act==='i90-close'){if(U&&U.v==='diario')i90Jr();S.i90UI=null;render();return true}
+ if(act==='i90-go'){S.ini.intro=true;S.i90UI=null;save();render();return true}
+ if(act==='i90-off'){S.ini.off=true;S.ini.intro=true;S.i90UI=null;save();render();return true}
+ if(act==='i90-hide'){S.ini.off=true;save();render();return true}
+ if(act==='i90-ph'){U.p=+v;render();return true}
+ if(act==='i90-pass'){S.ini.pass[v]=!S.ini.pass[v];if(v==='sob')S.ini.mo['0-0']=S.ini.pass[v];save();render();return true}
+ if(act==='i90-wk'){const a=S.ini.wk[w]=S.ini.wk[w]||[],i=+v,j=a.indexOf(i);j>=0?a.splice(j,1):a.push(i);save();render();return true}
+ if(act==='i90-mo'){S.ini.mo[v]=!S.ini.mo[v];save();render();return true}
+ if(act==='i90-jm'){i90Jr();U.jr.cum=U.jr.cum===v?'':v;render();return true}
+ if(act==='i90-jr'){i90Jr();const J=U.jr||{};if(!I90_JR.some(([k])=>(J[k]||'').trim()))return true;
+  const e={date:iso(today()),w};I90_JR.forEach(([k])=>{const x=(J[k]||'').trim();if(x)e[k]=x});if(J.cum)e.cum=J.cum;
+  S.ini.jr=(S.ini.jr||[]).filter(x=>x.date!==e.date).concat(e);U.jr={};if(!(S.ini.wk[w]||[]).includes(2))(S.ini.wk[w]=S.ini.wk[w]||[]).push(2);save();render();return true}
+ return false}
+
+const _act57=act26;act26=function(t,act,v){if(act&&act.startsWith('i90-'))return i90Act(act,v);return _act57(t,act,v)};
+const _hoy57=hoyTab;hoyTab=function(){let h=_hoy57();try{const c=i90Card();if(c){const i=h.indexOf('<section');h=i>=0?h.slice(0,i)+c+h.slice(i):c+h}}catch(e){}return h};
+const _r57=render;render=function(){try{if(!S.ini)i90Start();if(i90On()&&!S.ini.intro&&!S.i90UI&&!S.joinUI&&!S.acctOpen&&!S.view&&(typeof profComplete!=='function'||profComplete()))S.i90UI={v:'intro'};if(S.i90UI&&!i90On()&&!(S.ini&&S.i90UI.v==='intro'))S.i90UI=null}catch(e){}
+ _r57.apply(this,arguments);
+ try{let o=document.getElementById('i90-root');const h=i90Sheet();if(!o&&h){o=document.createElement('div');o.id='i90-root';document.body.appendChild(o)}if(o){o.innerHTML=h;document.documentElement.classList.toggle('js-open',!!h||!!S.joinUI)}}catch(e){}};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#i90-root [data-act]');if(!b)return;e.preventDefault();e.stopPropagation();act26(b,b.dataset.act,b.dataset.v)},true);
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.i90g&&S.ini){S.ini.game[t.dataset.i90g]=t.value.slice(0,60);save()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.i90UI){i90Act('i90-close')}});
+/* se guarda S.ini junto al resto (y viaja a la nube con app_state) */
+const _save57=save;save=function(){_save57();try{const r=JSON.parse(localStorage.getItem('rendai-v17')||'{}');if(JSON.stringify(r.ini)!==JSON.stringify(S.ini)){r.ini=S.ini;localStorage.setItem('rendai-v17',JSON.stringify(r))}}catch(e){}};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v57css">
+.i90c{margin:0 16px 14px;padding:16px;border-radius:20px;background:linear-gradient(160deg,rgb(14 22 38),rgb(10 11 13));border:1px solid rgb(34 193 241 / .55);color:rgb(245 245 247);display:flex;flex-direction:column;gap:8px}
+.i90c h3{margin:0;font:800 21px/1.15 var(--fd,Outfit),sans-serif}
+.i90k{margin:0;display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:rgb(127 219 255)}.i90k svg{width:15px;height:15px}
+.i90s{margin:0;font-size:14px;line-height:1.45;color:rgb(220 227 240)}
+.i90m{margin:0;display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12.5px;font-weight:700;color:rgb(185 195 214)}.i90m svg{width:14px;height:14px}
+.i90bar{display:flex;gap:4px;height:8px}.i90bar span{border-radius:4px;background:rgb(44 58 88);overflow:hidden}.i90bar i{display:block;height:100%;background:rgb(34 193 241)}.i90bar span.ok i{background:rgb(79 214 162)}
+.i90b{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.i90b .cta{display:inline-flex;align-items:center;gap:6px;min-height:44px}.i90b .cta svg{width:16px;height:16px}
+.i90ph{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.i90ph li{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:14px;background:rgb(14 22 38);border:1px solid rgb(44 58 88)}
+.i90ph li>span{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgb(34 193 241 / .18);color:rgb(127 219 255)}.i90ph li>span svg{width:17px;height:17px}
+.i90ph b{display:block;font-size:14.5px}.i90ph small{display:block;margin-top:2px;font-size:13px;line-height:1.4;color:rgb(185 195 214)}
+.i90nav,.i90pp,.i90seg{display:flex;gap:6px;flex-wrap:wrap;margin-right:48px}
+.i90nav{gap:4px}.i90nav button{padding:0 9px!important;font-size:13px!important}
+.i90nav button,.i90pp button,.i90seg button{min-height:40px;padding:0 12px;border-radius:999px;border:1.5px solid rgb(44 58 88);background:rgb(14 22 38);color:rgb(220 227 240);font:700 13.5px/1 inherit}
+.i90nav button[aria-selected=true],.i90pp button[aria-pressed=true],.i90seg button[aria-pressed=true]{background:rgb(245 245 247);border-color:rgb(245 245 247);color:rgb(10 11 13)}
+.i90pp,.i90seg{margin-right:0}
+.i90ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.i90ul li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;color:rgb(220 227 240)}.i90ul li svg{flex:none;width:18px;height:18px;margin-top:2px;color:rgb(79 214 162)}
+.i90t,.i90g{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;background:rgb(14 22 38);border:1px solid rgb(44 58 88)}
+.i90list{display:flex;flex-direction:column;gap:6px}
+.i90chk{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 12px;border-radius:14px;border:1.5px solid rgb(44 58 88);background:rgb(14 22 38);color:rgb(220 227 240);font:600 14px/1.35 inherit;text-align:left}
+.i90chk svg{flex:none;width:18px;height:18px}.i90chk.on{border-color:rgb(79 214 162);background:rgb(79 214 162 / .14);color:rgb(245 245 247)}.i90chk.on svg{color:rgb(79 214 162)}
+.i90lo{opacity:.7}
+.i90ta{min-height:64px;padding:10px 14px;font:500 15px/1.4 inherit;letter-spacing:0;resize:vertical}
+.i90in{font:600 16px/1 inherit;letter-spacing:0}
+.i90e{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:12px;background:rgb(14 22 38);border:1px solid rgb(44 58 88);font-size:13px;color:rgb(220 227 240)}.i90e i{color:rgb(185 195 214)}
+</style>
 <style id="v55css">
 .ps55{grid-template-columns:repeat(4,1fr)!important}.ps55 button{font-size:13px!important;padding:0 4px!important}
 .ex55-h{margin:14px 0 10px}.ex55-h h2{margin:4px 0 6px;font:800 22px/1.15 var(--fd,Outfit),sans-serif}.ex55-h p{margin:0;font-size:13.5px;line-height:1.45;opacity:.85}
