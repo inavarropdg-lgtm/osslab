@@ -60,5 +60,3 @@ Orden recomendado para conectar la app: identidad → academia y clases → asis
 
 Ver `docs/THIRD_PARTY.md`.
 
-## Archivos antiguos (v17) en la raíz
-Los archivos sueltos de la v17 (`data.js`, `engine.js`, `plan.js`, `render*.js`, `tech*.js`, `events.js`, `t9.js`–`t16.js`, `base.css`, `theme.css`, `light.css`, `build.py`, `package.json` y las `.jpg` de la raíz) ya no se usan: la app actual es `index.html` (v30), compilada desde `source/` con `build/build.py`. Se dejan de momento; se pueden borrar en un commit aparte.
