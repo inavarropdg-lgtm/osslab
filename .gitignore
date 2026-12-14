@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+*.pyc
+build/osslab_morado.html
+.env
+supabase/.temp/
