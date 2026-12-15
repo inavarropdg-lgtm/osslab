@@ -138,3 +138,32 @@ def test_demo_completo(mundo):
 
     for app in (P, A):
         assert app.errors == [], app.errors
+
+
+def test_alta_academia_real(mundo):
+    """«Crear tu academia» y «Entrar» de Escuelas usan cuentas reales, no el móvil."""
+    sb, movil, ids = mundo
+    P = movil()
+    pg = P.pg
+    P.fresh()
+    # Entrar desde Escuelas con la cuenta del profesor
+    P.ev("(()=>{scLoad();SC.on=true;SC.authed=false;SU.page=null;render()})()")
+    pg.wait_for_timeout(400)
+    P.click('[data-sc=go-login]', 500)
+    pg.fill('#sc-f-mail', 'profe@osslab.test')
+    pg.fill('#sc-f-pass', 'profe-123')
+    P.click('[data-sc=login-go]', 100)
+    pg.wait_for_timeout(2500)
+    assert P.ev('SC.cur') == 'cloud:' + ids['aid'], 'Entrar en Escuelas no abre la academia de la nube'
+    # Una cuenta sin academia ve «Crea tu academia» y la crea en la nube
+    sb.add_user('nuevo@osslab.test', 'nuevo-123', 'Nuevo')
+    N = movil()
+    N.fresh()
+    N.ev("(()=>{SC.on=true;SC.authed=false;SU.page='login';render()})()")
+    N.pg.wait_for_timeout(300)
+    N.pg.fill('#sc-f-mail', 'nuevo@osslab.test')
+    N.pg.fill('#sc-f-pass', 'nuevo-123')
+    N.click('[data-sc=login-go]', 100)
+    N.pg.wait_for_timeout(2000)
+    assert N.pg.locator('[data-sc=cl-create]').count() == 1, 'Sin academia debe ofrecer crearla'
+    assert P.errors == [] and N.errors == []
