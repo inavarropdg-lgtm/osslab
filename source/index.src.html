@@ -11909,12 +11909,161 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.i90UI){i90Act('i9
 /* se guarda S.ini junto al resto (y viaja a la nube con app_state) */
 const _save57=save;save=function(){_save57();try{const r=JSON.parse(localStorage.getItem('rendai-v17')||'{}');if(JSON.stringify(r.ini)!==JSON.stringify(S.ini)){r.ini=S.ini;localStorage.setItem('rendai-v17',JSON.stringify(r))}}catch(e){}};
 
+
+/* ================= v58 · Academia en la nube (Supabase): profesor y alumnos en móviles distintos ================= */
+/* El profesor guarda su academia en academy_state y publica academy_pub (horario) y member_pub (asistencia de cada alumno).
+   El alumno ve un «espejo» local de esa academia (SC.acc['cloud:<id>']) y envía sus clases a att_claims.
+   Solo el profesor decide qué cuenta: el alumno no puede escribir academy_state ni member_pub. */
+const CL={busy:0,last:0,pushT:null,pushing:false,pushedHash:''};
+const clKey=id=>'cloud:'+id;
+const clIdOf=acc=>acc&&String(acc).startsWith('cloud:')?String(acc).slice(6):null;
+function clOn(){return typeof supaOn==='function'&&supaOn()&&!!uid()}
+function sbA(path,opt){return ensureFresh().then(()=>sb(path,opt))}
+function clStaffAcc(){scLoad();const A=SC.acc[SC.cur];return SC.on&&A&&A.cloud&&A.cloud.staff?A:null}
+
+/* Academia real de partida: datos y horario de Guardia Electi, sin alumnos inventados */
+function scReal(name,city,code){const d=scBlank(name||'Guardia Electi Jiu-Jitsu',city||'El Campello');d.school.code=code||DEMO_CODE;
+ if(d.school.code===DEMO_CODE){Object.assign(d.school,{web:'guardiaelecti.com',tag:'Disciplina en el dojo, fuerza en el gimnasio, éxito en la vida.',hours:'365 días · 6:30-23:00',gym:'2 salas de musculación'});
+  Object.assign(d.cfg,{done:true,type:['bjj','nogi','mma'],students:['hobby','comp'],levels:['blanco','azul','morado'],style:['tecnico','juego'],mode:'cinturon',dur:60,days:[0,1,2,3,4,5]});
+  d.classes=GE_CLS.map(c=>({id:c.id,name:c.n,dow:c.dow,time:c.t,dur:60,grp:c.g,cap:c.g==='blanco'?24:30,mod:c.mod==='nogi'?'nogi':c.mod==='mma'?'mma':undefined}))}
+ return d}
+
+/* ---------- PROFESOR ---------- */
+function clStaffAcademies(){return sbA(`/rest/v1/academy_staff?user_id=eq.${uid()}&select=academy_id,role,academies(name,city,code)`)}
+function clOpenStaff(){/* devuelve true si ha abierto una academia de la nube */
+ return clStaffAcademies().then(rows=>{const r=rows&&rows[0];if(!r||!r.academies)return false;const id=r.academy_id,a=r.academies;
+  return sbA(`/rest/v1/academy_state?academy_id=eq.${id}&select=state,updated_at`).then(st=>{scLoad();const k=clKey(id),prev=SC.acc[k];
+   let d=st&&st[0]&&st[0].state;const fresh=!d;if(!d)d=(prev&&prev.d&&prev.cloud&&prev.cloud.staff)?prev.d:scReal(a.name,a.city,a.code);
+   d.school.code=a.code;SC.acc[k]={hash:'',owner:(AUTH&&AUTH.user&&AUTH.user.email)||'',plan:'pro',trial:iso(today()),cloud:{id,staff:true,role:r.role},d};
+   SC.cur=k;SC.authed=true;SC.on=true;SU.err='';SU.top=true;if(!SU.view||SU.page)SU.view='panel';SU.page=null;scSave();CL.pushedHash='';
+   return clPullStaff().then(()=>{if(fresh)clPushStaff(true);scRe();return true})})}).catch(e=>{console.warn('[osslab] academia nube',e);return false})}
+function clPublicClasses(d){return (d.classes||[]).map(c=>({id:c.id,name:c.name,dow:c.dow,time:c.time,dur:c.dur||60,grp:c.grp||'mix',mod:c.mod||null}))}
+function clMemberData(d,m){const from=iso(scAddD(today(),-45)),att=[],done=[];
+ Object.entries(d.log||{}).forEach(([key,l])=>{if(key.split('|')[0]<from)return;if((l.att||[]).includes(m.id))att.push(key);else if(l.done)done.push(key)});
+ return {mid:m.id,name:m.name,grp:m.grp||'mix',belt:m.belt,stripes:m.stripes||0,att,done}}
+function clPushStaff(force){const A=clStaffAcc();if(!A||!clOn())return Promise.resolve(false);const d=A.d,id=A.cloud.id;
+ const linked=d.members.filter(m=>m.link&&m.link.pid&&!m.link.left);
+ const pub={academy_id:id,code:d.school.code,name:d.school.name,city:d.school.city||'',classes:clPublicClasses(d),updated_at:new Date().toISOString()};
+ const mp=linked.map(m=>({academy_id:id,profile_id:m.link.pid,data:clMemberData(d,m),updated_at:new Date().toISOString()}));
+ const reqs=(d.joinReq||[]).filter(r=>r.cloud&&['aceptada','rechazada'].includes(r.status)&&r.sent!==r.status);
+ const hash=JSON.stringify([d,pub.classes,mp.map(x=>x.data)]).length+':'+JSON.stringify(mp).length+':'+reqs.length+':'+JSON.stringify(d).slice(-200);
+ if(!force&&hash===CL.pushedHash)return Promise.resolve(true);CL.pushing=true;
+ const up=(t,body,conf)=>sbA(`/rest/v1/${t}${conf?'?on_conflict='+conf:''}`,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body});
+ const jobs=[up('academy_state',{academy_id:id,state:d,updated_at:new Date().toISOString()}),up('academy_pub',pub)];
+ if(mp.length)jobs.push(up('member_pub',mp,'academy_id,profile_id'));
+ reqs.forEach(r=>jobs.push(sbA(`/rest/v1/join_requests?id=eq.${r.id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:{status:r.status,decided_by:uid(),decided_at:new Date().toISOString()}}).then(()=>{r.sent=r.status})));
+ return Promise.all(jobs).then(()=>{CL.pushedHash=hash;CL.pushing=false;CL.err='';if(reqs.length)scSave();return true}).catch(e=>{CL.pushing=false;CL.err=String(e.message||e);console.warn('[osslab] subir academia',e);return false})}
+function clSchedulePush(){clearTimeout(CL.pushT);CL.pushT=setTimeout(()=>clPushStaff(),1200)}
+function clPullStaff(){const A=clStaffAcc();if(!A||!clOn())return Promise.resolve(false);const d=A.d,id=A.cloud.id,from=iso(scAddD(today(),-45));
+ return Promise.all([sbA(`/rest/v1/join_requests?academy_id=eq.${id}&select=id,profile_id,display_name,email,belt,stripes,share_progress,status,created_at&order=created_at.desc`),
+  sbA(`/rest/v1/att_claims?academy_id=eq.${id}&key=gte.${from}&select=profile_id,key,minutes,rpe,at`)]).then(([reqs,cls])=>{let ch=false;d.joinReq=d.joinReq||[];
+  (reqs||[]).forEach(q=>{let r=d.joinReq.find(x=>x.id===q.id);
+   if(!r){if(q.status!=='pendiente')return;d.joinReq.unshift({id:q.id,name:q.display_name,email:q.email||'',belt:q.belt||'blanco',stripes:q.stripes||0,at:q.created_at,status:'pendiente',share:!!q.share_progress,cloud:1,pid:q.profile_id,sent:'pendiente'});ch=true;return}
+   if(q.status==='cancelada'&&r.status!=='cancelada'){r.status='cancelada';r.sent='cancelada';const m=d.members.find(m=>m.link&&m.link.rid===r.id&&!m.link.left);if(m){m.link.left=iso(today());m.link.share=false}ch=true}
+   else if(q.share_progress!==r.share){r.share=!!q.share_progress;const m=d.members.find(m=>m.link&&m.link.rid===r.id);if(m)m.link.share=r.share;ch=true}});
+  const byPid={};d.members.forEach(m=>{if(m.link&&m.link.pid&&!m.link.left)byPid[m.link.pid]=m.id});
+  (cls||[]).forEach(c=>{const mid=byPid[c.profile_id];if(!mid)return;const l=d.log[c.key]=d.log[c.key]||{};l.self=l.self||{};if(!l.self[mid]){l.self[mid]={at:c.at,min:c.minutes||null,rpe:c.rpe||null};ch=true}});
+  if(ch){CL.quiet=true;scSave();CL.quiet=false;if(SC.on)scRe()}CL.last=Date.now();return ch}).catch(e=>{console.warn('[osslab] bajar academia',e);return false})}
+
+/* ---------- ALUMNO ---------- */
+function clLookup(code){code=String(code||'').trim().toUpperCase().replace(/\s+/g,'');
+ return sbA(`/rest/v1/academy_pub?code=eq.${encodeURIComponent(code)}&select=academy_id,code,name,city,classes`).then(r=>{const a=r&&r[0];if(!a)return null;clMirror(a,null,null);return a})}
+function clMirror(pub,mp,req){scLoad();const k=clKey(pub.academy_id),prev=SC.acc[k]&&!(SC.acc[k].cloud&&SC.acc[k].cloud.staff)?SC.acc[k].d:null;
+ const d=scBlank(pub.name,pub.city);d.school.code=pub.code;d.classes=(pub.classes||[]).map(c=>({id:c.id,name:c.name,dow:c.dow,time:c.time,dur:c.dur||60,grp:c.grp||'mix',cap:30,mod:c.mod||undefined}));d.cfg.done=true;
+ const L0=S.link&&S.link.acc===k?S.link:null,data=mp&&mp.data;
+ if(L0){const rid=L0.rid,mid=data?data.mid:(L0.mid||null);
+  d.joinReq=[{id:rid,name:L0.name||'',status:data?'aceptada':(req?req.status:'pendiente'),mid,share:cOn('share')}];
+  if(mid)d.members=[{id:mid,name:data?data.name:'',grp:data?data.grp:'mix',belt:data?data.belt:'blanco',stripes:data?data.stripes:0,status:'activo',link:{rid,share:cOn('share'),pid:uid()}}];
+  if(prev&&prev.log)Object.entries(prev.log).forEach(([key,l])=>{if(l.self&&mid&&l.self[mid])d.log[key]={self:{[mid]:l.self[mid]}}});
+  if(data){(data.att||[]).forEach(key=>{const l=d.log[key]=d.log[key]||{};l.att=[mid];l.done=true});(data.done||[]).forEach(key=>{const l=d.log[key]=d.log[key]||{};l.done=true})}}
+ SC.acc[k]={hash:'',owner:'',plan:'pro',trial:iso(today()),cloud:{id:pub.academy_id,staff:false},d};scSave();return d}
+function clPullStudent(){const k=myLink(),id=k&&clIdOf(k.acc);if(!id||!clOn())return Promise.resolve(false);
+ return Promise.all([sbA(`/rest/v1/academy_pub?academy_id=eq.${id}&select=academy_id,code,name,city,classes`),
+  sbA(`/rest/v1/member_pub?academy_id=eq.${id}&profile_id=eq.${uid()}&select=data`),
+  k.rid&&!String(k.rid).startsWith('r')?sbA(`/rest/v1/join_requests?id=eq.${k.rid}&select=status`):Promise.resolve([])]).then(([pub,mp,rq])=>{
+  if(!pub||!pub[0])return false;const before=JSON.stringify([k.status,k.mid]);clMirror(pub[0],mp&&mp[0],rq&&rq[0]);linkSync();attSync();
+  return clPushClaims().then(()=>{CL.last=Date.now();if(JSON.stringify([k.status,k.mid])!==before||true)render();return true})}).catch(e=>{console.warn('[osslab] academia alumno',e);return false})}
+function clPushClaims(){const k=myLink(),id=k&&clIdOf(k.acc),d=linkAcad();if(!id||!d||k.status!=='vinculado'||!k.mid)return Promise.resolve(false);
+ const sent=k.sentClaims=k.sentClaims||{},rows=[];
+ Object.entries(d.log||{}).forEach(([key,l])=>{const c=l.self&&l.self[k.mid];if(c&&!sent[key])rows.push({academy_id:id,profile_id:uid(),key,minutes:c.min||null,rpe:c.rpe||null,at:c.at||new Date().toISOString()})});
+ if(!rows.length)return Promise.resolve(true);
+ return sbA('/rest/v1/att_claims?on_conflict=academy_id,profile_id,key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:rows}).then(()=>{rows.forEach(r=>sent[r.key]=1);save();return true}).catch(e=>{console.warn('[osslab] enviar clases',e);return false})}
+
+/* Unirse por código: busca la academia en la nube antes que en el móvil */
+const _act58=act26;act26=function(t,act,v){
+ if(act==='join-check'&&clOn()&&S.joinUI&&!S.joinUI.cl){const i=document.getElementById('js-code');const code=((i&&i.value)||S.joinUI.code||'').trim().toUpperCase().replace(/\s+/g,'');
+  if(code){S.joinUI.code=code;S.joinUI.busy=true;clLookup(code).then(a=>{S.joinUI.busy=false;S.joinUI.cl=1;_act58(t,act,v);S.joinUI&&(S.joinUI.cl=0)}).catch(()=>{S.joinUI.busy=false;S.joinUI.cl=1;_act58(t,act,v);S.joinUI&&(S.joinUI.cl=0)});return true}}
+ if(act==='join-send'&&clOn()){const ni=document.getElementById('js-name');const nm=((ni&&ni.value)||(S.joinUI&&S.joinUI.name)||prof().name||'').trim();const r=_act58(t,act,v);const k=myLink(),id=k&&clIdOf(k.acc);
+  if(id){const local=k.rid;sbA('/rest/v1/rpc/request_join',{method:'POST',body:{p_code:k.code,p_name:nm,p_share:cOn('share')}}).then(rid=>{
+   k.rid=rid;const d=linkAcad();if(d&&d.joinReq){const q=d.joinReq.find(x=>x.id===local);if(q)q.id=rid}scSave();save();render()}).catch(e=>{console.warn('[osslab] solicitud',e);S.joinErr=String(e.message||e);render()})}
+  return r}
+ if(act==='join-leave'&&clOn()){const k=myLink(),id=k&&clIdOf(k.acc);const r=_act58(t,act,v);if(id&&!myLink())sbA('/rest/v1/rpc/leave_academy',{method:'POST',body:{p_academy:id}}).catch(e=>console.warn('[osslab] salir',e));return r}
+ return _act58(t,act,v)};
+/* nombre que escribe en la solicitud (para enviarlo a la nube) */
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='js-name'&&S.joinUI)S.joinUI.name=t.value});
+
+/* El profesor: al pulsar «¿Diriges una academia?» con su cuenta abierta entra directo en su academia */
+const _scAct58=scAct;scAct=function(a,v,el){
+ if(a==='enter'&&clOn()){SC.on=true;SU.top=true;SU.wait=true;scRe();clOpenStaff().then(ok=>{SU.wait=false;if(!ok){SC.on=false;_scAct58(a,v,el)}});return}
+ if(a==='rq-ok'){const d=SC.acc[SC.cur]&&SC.acc[SC.cur].d,r=d&&(d.joinReq||[]).find(x=>x.id===v);const out=_scAct58(a,v,el);
+  if(r&&r.pid){const m=d.members.find(m=>m.link&&m.link.rid===r.id);if(m){m.link.pid=r.pid;m.link.left=null;scSave();clSchedulePush()}}return out}
+ if(a==='cl-sync'){clPullStaff().then(()=>clPushStaff(true)).then(()=>{scFlash(L('Sincronizado','Synced'));scRe()});return}
+ return _scAct58(a,v,el)};
+/* Cualquier cambio del profesor se sube a la nube */
+const _scSave58=scSave;scSave=function(){_scSave58();try{if(!CL.quiet&&clStaffAcc())clSchedulePush()}catch(e){}};
+/* Después de iniciar sesión: si es profesor de una academia, entra en ella */
+const _afterLogin58=afterLogin;afterLogin=function(){return Promise.resolve(_afterLogin58()).then(()=>{if(!clOn())return;return clStaffAcademies().then(rows=>{if(rows&&rows.length){COVER=false;return clOpenStaff()}}).catch(()=>{})})};
+
+/* Sondeo cada 15 s mientras la app está abierta */
+function clTick(){if(document.hidden||!clOn())return;if(clStaffAcc())clPullStaff();else if(myLink()&&clIdOf(myLink().acc))clPullStudent()}
+setInterval(clTick,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)clTick()});
+setTimeout(()=>{try{if(clOn()){scLoad();const A=SC.acc[SC.cur];if(SC.on&&A&&A.cloud&&A.cloud.staff)clOpenStaff();else clTick()}}catch(e){}},600);
+
+/* ---------- Entrar con contraseña (cuentas de prueba, sin depender del email) ---------- */
+const _acctPage58=acctPage;acctPage=function(){let h=_acctPage58();if(!(supaOn()&&ACC.step==='email'))return h;
+ const pw=`<div class="pw58"><p class="pw58-o"><span>${L('o, si te han dado una contraseña','or, if you were given a password')}</span></p>
+<label class="fld"><span>${L('Contraseña','Password')}</span><input id="acc-pw" type="password" autocomplete="current-password" placeholder="••••••••"></label>
+<button class="cta ghost" data-act="acc-pw"${ACC.busy?' disabled':''}>${L('Entrar con contraseña','Sign in with password')}</button></div>`;
+ const i=h.lastIndexOf('</button>');return i>=0?h.slice(0,i+9)+pw+h.slice(i+9):h+pw};
+const _act58b=act26;act26=function(t,act,v){
+ if(act==='acc-pw'){const em=(ACC.email||(document.getElementById('acc-email')||{}).value||'').trim(),pw=(document.getElementById('acc-pw')||{}).value||'';
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ACC.err=L('Escribe un email válido.','Enter a valid email.');render();return true}
+  if(!ACC.cons){ACC.err=L('Acepta la política de privacidad para continuar.','Accept the privacy policy to continue.');render();return true}
+  if(pw.length<6){ACC.err=L('Escribe la contraseña.','Enter the password.');render();return true}
+  ACC.email=em;ACC.busy=true;ACC.err='';render();
+  sb('/auth/v1/token?grant_type=password',{method:'POST',body:{email:em,password:pw},auth:false}).then(j=>{setSession(j);ACC.busy=false;return afterLogin()}).catch(e=>{ACC.busy=false;ACC.err=e.status===400?L('Email o contraseña incorrectos.','Wrong email or password.'):accErr(e);render()});return true}
+ return _act58b(t,act,v)};
+
+/* ---------- Reportar un problema o una mejora ---------- */
+function fbCard(role){const F=S.fbUI||{};return `<section class="pr-card fb58"><h2>${ic('Flag')} ${L('¿Algo falla o se puede mejorar?','Something broken or could be better?')}</h2>
+<p class="pr-s">${L('Cuéntalo con tus palabras. Lo lee el equipo de OSSLAB.','Tell us in your own words. The OSSLAB team reads it.')}</p>
+<textarea id="fb-text" class="fb58-t" rows="3" maxlength="2000" placeholder="${L('Ej.: en Plan no encuentro dónde cambiar mis días','E.g. in Plan I cannot find where to change my days')}">${esc(F.text||'')}</textarea>
+${F.ok?`<p class="fb58-ok" role="status">${ic('Check')} ${L('¡Gracias! Enviado.','Thanks! Sent.')}</p>`:''}${F.err?`<p class="js-err" role="alert">${esc(F.err)}</p>`:''}
+<button class="cta" ${role==='profesor'?'data-sc="fb-send"':'data-act="fb-send"'}${F.busy?' disabled':''}>${F.busy?L('Enviando…','Sending…'):L('Enviar','Send')}</button></section>`}
+function fbSend(role){const i=document.getElementById('fb-text'),tx=((i&&i.value)||'').trim();S.fbUI={text:tx};if(!tx){S.fbUI.err=L('Escribe algo primero.','Write something first.');role==='profesor'?scRe():render();return}
+ const row={text:tx,role,screen:role==='profesor'?('escuelas/'+(SU.view||'')):('alumno/'+(S.tab||'')+(S.view?'/'+S.view:'')),ua:navigator.userAgent.slice(0,200),at:new Date().toISOString()};
+ const done=ok=>{S.fbUI=ok?{ok:1}:{text:tx,err:L('No se pudo enviar. Revisa tu conexión.','Could not send. Check your connection.')};role==='profesor'?scRe():render()};
+ if(!clOn()){S.fbLocal=(S.fbLocal||[]).concat(row);save();return done(true)}
+ S.fbUI.busy=1;role==='profesor'?scRe():render();
+ sbA('/rest/v1/feedback',{method:'POST',headers:{Prefer:'return=minimal'},body:Object.assign({user_id:uid(),email:(AUTH&&AUTH.user&&AUTH.user.email)||null},row)}).then(()=>done(true)).catch(()=>done(false))}
+const _act58c=act26;act26=function(t,act,v){if(act==='fb-send'){fbSend('alumno');return true}return _act58c(t,act,v)};
+const _scAct58b=scAct;scAct=function(a,v,el){if(a==='fb-send'){fbSend('profesor');return}return _scAct58b(a,v,el)};
+const _prof58=profileView;profileView=function(){const h=_prof58();try{return h+`<div class="pad">${fbCard('alumno')}</div>`}catch(e){return h}};
+const _aj58=scAjustes;scAjustes=function(){const h=_aj58();try{const A=clStaffAcc();const st=A?`<div class="sc-card cl58"><h2>${ic('Check')} ${L('Academia en la nube','Academy in the cloud')}</h2><p class="sc-s">${CL.err?L('Último intento con error: ','Last attempt failed: ')+esc(CL.err):L('Todo lo que cambias se guarda y lo ven tus alumnos en su móvil.','Everything you change is saved and your members see it on their phone.')}</p><button class="sc-btn" data-sc="cl-sync">${L('Sincronizar ahora','Sync now')}</button></div>`:'';return h+st+fbCard('profesor')}catch(e){return h}};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v58css">
+.pw58{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.pw58-o{display:flex;align-items:center;gap:10px;margin:6px 0 0;font-size:12.5px;font-weight:700;color:rgb(185 195 214)}.pw58-o::before,.pw58-o::after{content:"";flex:1;height:1px;background:rgb(61 68 75)}
+.fb58{display:flex;flex-direction:column;gap:10px}
+.fb58-t{width:100%;min-height:84px;padding:12px 14px;border-radius:14px;border:1.5px solid rgb(61 68 75);background:rgb(244 246 247);color:rgb(21 24 27);font:500 15px/1.45 inherit;resize:vertical;box-sizing:border-box}
+.fb58-ok{margin:0;display:flex;align-items:center;gap:6px;font-weight:700;color:rgb(31 140 98)}.fb58-ok svg{width:18px;height:18px}
+</style>
 <style id="v57css">
 .i90c{margin:0 16px 14px;padding:16px;border-radius:20px;background:linear-gradient(160deg,rgb(14 22 38),rgb(10 11 13));border:1px solid rgb(34 193 241 / .55);color:rgb(245 245 247);display:flex;flex-direction:column;gap:8px}
 .i90c h3{margin:0;font:800 21px/1.15 var(--fd,Outfit),sans-serif}
