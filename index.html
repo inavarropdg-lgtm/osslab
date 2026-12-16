@@ -12673,8 +12673,8 @@ function story67(id,sl,dur,aria){const n=sl.length;let i=0,t=null;
  const bye=()=>{clearTimeout(t);el.classList.add('off');setTimeout(()=>el.remove(),380)};
  const show=k=>{i=Math.max(0,Math.min(n-1,k));clearTimeout(t);bars.forEach((b,j)=>{b.className=j<i?'d':j===i?'c':'';b.style.setProperty('--t',dur+'ms')});
   st.innerHTML=`<section class="pl66-s0 pl66-${sl[i].k==='logo'||sl[i].k==='oss'?'slam':'x'}">${sl[i].h}</section>`;const go=st.querySelector('.pl66-go');if(go)go.onclick=bye;
-  if(sl[i].belt)belt72Sfx(sl[i].fast);else SFX.play(i===0?'drum':sl[i].k==='oss'?'clang':'swoosh');const ms=sl[i].ms||dur;if(i<n-1)t=setTimeout(()=>show(i+1),ms);else t=setTimeout(bye,ms+1200)};
- el.querySelector('.pl66-x').onclick=bye;el.querySelector('.pl66-l-z').onclick=()=>show(i-1);el.querySelector('.pl66-r-z').onclick=()=>{if(i>=n-1)bye();else show(i+1)};
+  if(sl[i].belt)belt72Sfx(sl[i].fast);else SFX.play(i===0?'drum':sl[i].k==='oss'?'clang':'swoosh');const ms=sl[i].ms||dur;if(i<n-1)t=setTimeout(()=>show(i+1),ms);else if(!sl[i].stay)t=setTimeout(bye,ms+1200);el.classList.toggle('last',i===n-1);sl[i].on&&sl[i].on(st,bye)};
+ const stay=sl[n-1].stay;el.querySelector('.pl66-x').onclick=()=>{if(stay&&i<n-1)show(n-1);else bye()};el.querySelector('.pl66-l-z').onclick=()=>show(i-1);el.querySelector('.pl66-r-z').onclick=()=>{if(i>=n-1){if(!stay)bye()}else show(i+1)};
  show(0);return el}
 function intro67(){if(window.__ossNoFlash)return false;let day='';try{day=localStorage.getItem('osslab-intro-day')||''}catch(e){}const td=iso(today());if(day===td)return false;
  try{localStorage.setItem('osslab-intro-day',td)}catch(e){}story67('in67',intro67Slides(),RM64()?2400:1650,L('Bienvenida','Welcome'));return true}
@@ -12861,7 +12861,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.da
 /* ================= v72 · Intro: el cinturón se ata y se convierte en el logo ================= */
 /* Un cinturón entra recto desde la izquierda, se enrolla formando la «O», se anuda con un golpe seco,
    aparece «sslab» y el eslogan. Mismo trazado que el logo (OS_SVG_GIVEN), dibujado por partes. */
-const BELT72_SLOGAN={es:['Átate el cinturón.','Tu coach de BJJ 360, día a día.'],en:['Tie your belt.','Your 360 BJJ coach, day by day.']};
+const BELT72_SLOGAN={es:['360 Coach','dentro y fuera del tatami'],en:['360 Coach','on and off the mat']};
 function belt72(fast){const P=[['M12.5 36.5C10.5 32.8 9.5 28.5 10 23.8C11.2 13.5 19.8 6 30.2 6C41.5 6 50.5 15 50.5 26.2C50.5 31.2 48.7 35.8 45.7 39.3','t',5.2],
  ['M17.5 17.5C21 13.5 26.2 11.2 31.8 11.8C40.2 12.7 46.2 20.1 45.5 28.5C44.8 36.5 38.2 42.5 30.2 42.5C23.5 42.5 17.5 46.5 14.5 53','o',5.2],
  ['M28.5 42.5C35.5 42.5 41.8 46.5 45 53','o',5.2],['M27.5 40.5L32.5 44.5','t',4.5]];
@@ -12871,19 +12871,55 @@ function belt72(fast){const P=[['M12.5 36.5C10.5 32.8 9.5 28.5 10 23.8C11.2 13.5
 <p class="bl72-s1">${esc(sg[0])}</p><p class="bl72-s2">${esc(sg[1])}</p></div>`}
 function belt72Sfx(fast){const k=fast?.62:1;try{SFX.play('swoosh');setTimeout(()=>SFX.play('swoosh'),700*k);setTimeout(()=>{SFX.play('thud');SFX.play('clang')},1750*k);setTimeout(()=>SFX.play('ring'),2150*k)}catch(e){}}
 
+
+/* ================= v73 · Intro con los colores de marca y botón Comenzar ================= */
+/* La intro sale SIEMPRE al cargar la app, salvo que haya sesión abierta (cuenta iniciada o plan ya hecho).
+   Termina en una pantalla fija con «Comenzar» (empieza el cuestionario) y «Ya tengo cuenta».
+   Con sesión abierta solo se ve el flash corto del cinturón. Mismo fondo de foto que la portada. */
+function sessOpen(){try{if(typeof uid==='function'&&uid())return true}catch(e){}return !!(S&&S.phaseApp&&S.a)}
+function intro73Slides(){return [
+  {k:'logo',belt:1,ms:4600,h:belt72()},
+  {k:'a',h:`<p class="pl66-k">${L('Tu coach de BJJ 360','Your 360 BJJ coach')}</p><h2>${L('Técnica + físico','Technique + strength')}</h2><p class="pl66-s">${L('Un plan para entrenar fuera del tatami y rendir dentro.','A plan to train off the mat and perform on it.')}</p>`},
+  {k:'b',h:`<p class="pl66-k">${L('Tu plan','Your plan')}</p><h2>${L('12 semanas','12 weeks')}</h2><ul class="pl66-l"><li style="--d:.2s">${L('Hecho a tu cinturón y tus días','Built for your belt and your days')}</li><li style="--d:.35s">${L('Físico lejos de tus clases duras','Strength away from your hard classes')}</li></ul>`},
+  {k:'c',h:`<p class="pl66-k">${L('Tu juego','Your game')}</p><h2>${L('Elige tu animal','Pick your animal')}</h2><div class="i67-an">${Object.keys(ANIMALS).map((k,i)=>ANIM_FACE[k]?`<span style="--d:${.15+i*.08}s;background-image:url('${ANIM_FACE[k]}')"></span>`:'').join('')}</div>`},
+  {k:'d',h:`<p class="pl66-k">${L('Tu academia contigo','Your academy with you')}</p><h2>${L('Racha, niveles y técnica validada','Streaks, levels and validated technique')}</h2><p class="pl66-s">${L('Tu profe pasa lista, te evalúa y te manda tareas.','Your coach takes attendance, reviews you and sends tasks.')}</p>`},
+  {k:'oss',stay:1,h:`<div class="i73-logo">${osslabLogo(40)}</div><h2 class="i73-h">360 Coach<br><em>${L('dentro y fuera del tatami','on and off the mat')}</em></h2><button class="pl66-go i73-go">${L('Comenzar','Start')} ${ic('ArrowRight')}</button><button class="i73-in">${L('Ya tengo cuenta','I have an account')}</button>`,
+   on:(st,bye)=>{const go=st.querySelector('.i73-go'),li=st.querySelector('.i73-in');
+    if(go)go.onclick=()=>{try{SFX.play('ring')}catch(e){}bye();setTimeout(()=>{const b=document.querySelector('#app .cv49-go');if(b)b.click()},380)};
+    if(li)li.onclick=()=>{bye();setTimeout(()=>{const b=document.querySelector('#app [data-act=acct-open][data-v=login]')||document.querySelector('#app [data-act=acct-open]');if(b)b.click()},380)}}}]}
+intro67=function(){if(window.__ossNoFlash||sessOpen())return false;const el=story67('in67',intro73Slides(),RM64()?2600:1900,L('Bienvenida','Welcome'));
+ const bg=document.createElement('div');bg.className='in73-bg';bg.setAttribute('aria-hidden','true');bg.innerHTML=CV49.slice(0,2).map(([u,p],i)=>`<div class="in73-sl" style="background-image:url('${u}');background-position:${p};--i:${i}"></div>`).join('')+'<div class="in73-sh"></div>';el.prepend(bg);return true};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v73css">#in67{background:rgb(10 11 13)}
+#in67 .in73-bg{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+#in67 .in73-sl{position:absolute;left:-4%;right:-4%;top:-2%;height:72%;background-size:cover;opacity:0;filter:contrast(1.15) brightness(.7) saturate(.7);animation:in73sl 9s linear infinite;animation-delay:calc(var(--i)*4.5s)}
+@keyframes in73sl{0%{opacity:0;transform:scale(1.08)}10%{opacity:.55}50%{opacity:.55}60%{opacity:0;transform:scale(1)}100%{opacity:0}}
+#in67 .in73-sh{position:absolute;inset:0;background:linear-gradient(180deg,rgb(10 11 13 / .55),rgb(10 11 13 / .35) 30%,rgb(10 11 13 / .85) 60%,rgb(10 11 13)),radial-gradient(60% 40% at 80% 10%,rgb(18 163 219 / .25),transparent 70%)}
+#in67 .pl66-bars{position:relative;z-index:1}#in67 .pl66-st{position:relative;z-index:2}#in67 .pl66-x{position:absolute;z-index:3}#in67 .pl66-l-z,#in67 .pl66-r-z{position:absolute;z-index:1}#in67.last .pl66-l-z,#in67.last .pl66-r-z{display:none}
+#in67 .pl66-k{color:rgb(127 219 255)}
+#in67 .pl66-s0 h2{color:rgb(245 246 247);text-shadow:0 2px 16px rgb(0 0 0 / .6)}
+#in67 .i73-logo{display:inline-block;margin-bottom:18px;filter:drop-shadow(0 0 14px rgb(34 193 241 / .45))}
+#in67 .i73-h{font-size:38px!important;line-height:1.05!important}
+#in67 .i73-h em{font-style:normal;background:linear-gradient(100deg,rgb(34 193 241) 0%,rgb(184 241 255) 35%,rgb(18 163 219) 55%,rgb(94 214 255) 80%,rgb(34 193 241) 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:cv49m 5s linear infinite}
+#in67 .i73-go{display:flex;align-items:center;justify-content:space-between;padding:0 22px;margin-top:28px;height:60px;border-radius:18px;font:800 19px Outfit,Inter,sans-serif;color:rgb(10 11 13);background:linear-gradient(180deg,rgb(251 251 251),rgb(207 211 213));box-shadow:0 0 0 1.5px rgb(34 193 241),0 0 26px rgb(34 193 241 / .45),inset 0 1px 0 rgb(255 255 255)}
+#in67 .i73-go svg{width:22px;height:22px}
+#in67 .i73-in{margin-top:14px;border:0;background:none;color:rgb(235 236 237);font:700 15px Inter,sans-serif;text-decoration:underline;cursor:pointer;pointer-events:auto}
+#in67.last .pl66-x{display:none}
+@media (prefers-reduced-motion:reduce){#in67 .in73-sl{animation:none;opacity:.45}#in67 .in73-sl+.in73-sl{opacity:0}}
+</style>
 <style id="v72css">.bl72{--k:1;display:flex;flex-direction:column;align-items:center;text-align:center}
 .bl72.fast{--k:.62}
 .bl72-row{display:flex;align-items:center;gap:2px;font:900 64px/1 Outfit,Montserrat,sans-serif;letter-spacing:-.03em}
 .bl72-o{position:relative;width:96px;height:96px;flex:0 0 96px}
 .bl72-o svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:bl72knot calc(.5s*var(--k)) calc(1.75s*var(--k)) cubic-bezier(.3,1.8,.4,1) both}
 .bl72-o path{stroke-dasharray:1 1;stroke-dashoffset:1;opacity:0}
-.bl72-o .c-t{stroke:rgb(230 239 238)}.bl72-o .c-o{stroke:rgb(224 72 16);filter:drop-shadow(0 0 6px rgb(224 72 16 / .6))}
+.bl72-o .c-t{stroke:rgb(235 236 237)}.bl72-o .c-o{stroke:rgb(207 211 213)}.bl72-o svg{filter:drop-shadow(0 0 10px rgb(34 193 241 / .55)) drop-shadow(0 2px 12px rgb(0 0 0 / .6))}
 .bl72-o .p0{animation:bl72draw calc(.75s*var(--k)) calc(.45s*var(--k)) cubic-bezier(.5,0,.3,1) forwards}
 .bl72-o .p1{animation:bl72draw calc(.75s*var(--k)) calc(.8s*var(--k)) cubic-bezier(.5,0,.3,1) forwards}
 .bl72-o .p2{animation:bl72draw calc(.3s*var(--k)) calc(1.45s*var(--k)) ease-out forwards}
@@ -12891,15 +12927,15 @@ if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.r
 @keyframes bl72draw{from{opacity:1;stroke-dashoffset:1}to{opacity:1;stroke-dashoffset:0}}@keyframes bl72up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes bl72knot{0%{transform:scale(1)}35%{transform:scale(1.22) rotate(-6deg)}100%{transform:none}}
 .bl72-bar{position:absolute;left:-60vw;top:58%;width:calc(60vw + 64px);height:20px;display:flex;flex-direction:column;gap:2px;transform-origin:100% 50%;animation:bl72bar calc(1.15s*var(--k)) cubic-bezier(.5,0,.3,1) both;filter:drop-shadow(0 4px 10px rgb(0 0 0 / .5))}.bl72-bar::after{content:"";position:absolute;right:6px;top:0;bottom:0;width:26px;border-radius:3px;background:rgb(17 17 17);box-shadow:inset 6px 0 0 rgb(17 17 17),inset 8px 0 0 rgb(240 240 240),inset 12px 0 0 rgb(17 17 17),inset 14px 0 0 rgb(240 240 240)}
-.bl72-bar b{flex:1;border-radius:6px;background:rgb(224 72 16)}.bl72-bar b+b{background:rgb(230 239 238)}
+.bl72-bar b{flex:1;border-radius:6px;background:linear-gradient(180deg,rgb(251 251 251),rgb(207 211 213))}.bl72-bar b+b{background:linear-gradient(180deg,rgb(223 226 228),rgb(173 179 183))}
 @keyframes bl72bar{0%{transform:translateX(-40vw) scaleX(1);opacity:1}40%{transform:translateX(0) scaleX(1);opacity:1}100%{transform:translateX(0) scaleX(0);opacity:0}}
-.bl72-ring{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;border:3px solid rgb(224 72 16);opacity:0;animation:fl64ring calc(.8s*var(--k)) calc(1.78s*var(--k)) ease-out}
+.bl72-ring{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;border:3px solid rgb(34 193 241);box-shadow:0 0 18px rgb(34 193 241 / .7);opacity:0;animation:fl64ring calc(.8s*var(--k)) calc(1.78s*var(--k)) ease-out}
 .bl72-w{display:inline-flex;clip-path:inset(0 100% 0 0);animation:bl72wm calc(.5s*var(--k)) calc(2.05s*var(--k)) cubic-bezier(.2,.9,.2,1) forwards}
-.bl72-w .s1{color:rgb(230 239 238)}.bl72-w .s2{color:rgb(224 72 16);text-shadow:0 0 18px rgb(224 72 16 / .45)}
+.bl72-w{filter:drop-shadow(0 2px 12px rgb(0 0 0 / .6))}.bl72-w .s1{color:rgb(235 236 237)}.bl72-w .s2{color:rgb(207 211 213)}
 @keyframes bl72wm{to{clip-path:inset(0 0 0 0)}}
-.bl72-s1{margin:22px 0 4px;font:900 28px/1.1 Outfit,Montserrat,sans-serif;color:rgb(255 255 255);letter-spacing:.01em;opacity:0;animation:bl72up .5s calc(2.6s*var(--k)) ease-out forwards}
-.bl72-s2{margin:0;font:600 15px Inter,sans-serif;color:rgb(160 200 225);opacity:0;animation:bl72up .5s calc(2.85s*var(--k)) ease-out forwards}
-#sp65 .bl72-s2{display:none}
+.bl72-s1{margin:24px 0 2px;font:900 34px/1.05 Outfit,Montserrat,sans-serif;color:rgb(245 246 247);letter-spacing:-.01em;opacity:0;animation:bl72up .5s calc(2.6s*var(--k)) ease-out forwards}
+.bl72-s2{margin:0;font:900 clamp(18px,6.1vw,26px)/1.1 Outfit,Montserrat,sans-serif;white-space:nowrap;background:linear-gradient(100deg,rgb(34 193 241) 0%,rgb(184 241 255) 35%,rgb(18 163 219) 55%,rgb(94 214 255) 80%,rgb(34 193 241) 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgb(34 193 241 / .35));opacity:0;animation:bl72up .5s calc(2.85s*var(--k)) ease-out forwards}
+
 @media (max-width:360px){.bl72-row{font-size:52px}.bl72-o{width:80px;height:80px;flex-basis:80px}}
 #in67.rm .bl72 *,#sp65.rm .bl72 *{animation:none!important;opacity:1!important;clip-path:none!important;stroke-dashoffset:0!important}#in67.rm .bl72-bar,#sp65.rm .bl72-bar,#in67.rm .bl72-ring,#sp65.rm .bl72-ring{display:none}
 @media (prefers-reduced-motion:reduce){.bl72 *{animation:none!important;opacity:1!important;clip-path:none!important;stroke-dashoffset:0!important}.bl72-bar,.bl72-ring{display:none}}
