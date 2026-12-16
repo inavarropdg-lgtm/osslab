@@ -12553,8 +12553,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  const run=()=>{try{const rm=RM64(),av=avImg(),nm=(prof().name||'').split(' ')[0];let sub=L('Entrena fuera del tatami. Rinde dentro.','Train off the mat. Perform on it.');
   if(S.a&&S.phaseApp){try{const c=strCalc();sub=c.run>0?L(`🔥 Racha de ${c.run} semana${c.run===1?'':'s'} · nivel ${gameState().lvl}`,`🔥 ${c.run}-week streak · level ${gameState().lvl}`):L(`Nivel ${gameState().lvl} · a por la semana`,`Level ${gameState().lvl} · let’s go`)}catch(e){}}
   const el=document.createElement('div');el.id='sp65';el.className=rm?'rm':'';el.setAttribute('role','presentation');
-  el.innerHTML=`<i class="sp65-ring"></i><i class="sp65-beam"></i><div class="sp65-in">${av&&S.phaseApp?`<span class="sp65-av" style="background-image:url('${av}')"></span>`:''}<div class="sp65-logo">${osslabLogo(46)}</div><p class="sp65-t">${S.a&&S.phaseApp&&nm?L(`¡Oss, ${esc(nm)}!`,`Oss, ${esc(nm)}!`):'BJJ · '+L('Técnica + físico','Technique + strength')}</p><p class="sp65-s">${esc(sub)}</p></div>`;
-  document.body.appendChild(el);const bye=()=>{if(!el.isConnected)return;el.classList.add('off');setTimeout(()=>el.remove(),420)};el.addEventListener('click',bye);setTimeout(bye,rm?700:1550)}catch(e){}};
+  el.innerHTML=`<i class="sp65-ring"></i><i class="sp65-beam"></i><div class="sp65-in">${av&&S.phaseApp?`<span class="sp65-av" style="background-image:url('${av}')"></span>`:''}${belt72(true)}<p class="sp65-t">${S.a&&S.phaseApp&&nm?L(`¡Oss, ${esc(nm)}!`,`Oss, ${esc(nm)}!`):'BJJ · '+L('Técnica + físico','Technique + strength')}</p><p class="sp65-s">${esc(sub)}</p></div>`;
+  document.body.appendChild(el);const bye=()=>{if(!el.isConnected)return;el.classList.add('off');setTimeout(()=>el.remove(),420)};el.addEventListener('click',bye);setTimeout(bye,rm?700:2600);if(!rm)belt72Sfx(true)}catch(e){}};
  setTimeout(()=>{try{if(typeof intro67==='function'&&intro67())return}catch(e){}run()},0)})();
 
 
@@ -12650,7 +12650,7 @@ const _act67b=act26;act26=function(t,act,v){if(act==='snd-set'){S.sndOff=v==='0'
 /* ---------- Intro completa (la primera vez que abres la app cada día, ~10 s) ---------- */
 function intro67Slides(){const av=avImg(),nm=(prof().name||'').split(' ')[0];
  if(!(S.a&&S.phaseApp))return [
-  {k:'logo',h:`<div class="i67-logo">${osslabLogo(52)}</div><p class="pl66-s">${L('Entrena fuera del tatami. Rinde dentro.','Train off the mat. Perform on it.')}</p>`},
+  {k:'logo',belt:1,ms:4300,h:belt72()},
   {k:'a',h:`<p class="pl66-k">${L('Tu coach de BJJ 360','Your 360 BJJ coach')}</p><h2>${L('Día a día','Day by day')}</h2><p class="pl66-s">${L('Técnica, físico y constancia en una sola app.','Technique, strength and consistency in one app.')}</p>`},
   {k:'b',h:`<p class="pl66-k">${L('Tu plan','Your plan')}</p><h2>${L('12 semanas','12 weeks')}</h2><ul class="pl66-l"><li style="--d:.2s">${L('Hecho a tu cinturón y tus días','Built for your belt and your days')}</li><li style="--d:.35s">${L('Físico lejos de tus clases duras','Strength away from your hard classes')}</li></ul>`},
   {k:'c',h:`<p class="pl66-k">${L('Tu juego','Your game')}</p><h2>${L('Elige tu animal','Pick your animal')}</h2><div class="i67-an">${Object.keys(ANIMALS).map((k,i)=>ANIM_FACE[k]?`<span style="--d:${.15+i*.08}s;background-image:url('${ANIM_FACE[k]}')"></span>`:'').join('')}</div>`},
@@ -12660,7 +12660,7 @@ function intro67Slides(){const av=avImg(),nm=(prof().name||'').split(' ')[0];
  const today=typeof isClassDay==='function'&&isClassDay()?L('Hoy hay clase de BJJ','BJJ class today'):L('Día de físico o de recuperar','Strength or recovery day');
  const pct=g.need?Math.round(100*g.cur/g.need):0;
  return [
-  {k:'logo',h:`<div class="i67-logo">${osslabLogo(52)}</div><p class="pl66-s">${L('Entrena fuera del tatami. Rinde dentro.','Train off the mat. Perform on it.')}</p>`},
+  {k:'logo',belt:1,ms:4300,h:belt72()},
   {k:'me',h:`${av?`<span class="pl66-av" style="background-image:url('${av}')"></span>`:''}<h2>${nm?L(`¡Oss, ${esc(nm)}!`,`Oss, ${esc(nm)}!`):'¡Oss!'}</h2><p class="pl66-s">${L('Nivel','Level')} ${g.lvl||1} · ${esc(T(rankOf(g.lvl||1)))}</p><div class="i67-xp"><i style="--p:${pct}%"></i></div><p class="i67-n">${g.cur||0} / ${g.need||0} XP</p>`},
   {k:'streak',h:`<p class="pl66-k">${L('Tu racha','Your streak')}</p><h2>${c&&c.run?`🔥 ${c.run} ${L(c.run===1?'semana':'semanas',c.run===1?'week':'weeks')}`:L('Empieza tu racha','Start your streak')}</h2>${c?`<div class="i67-d">${Array.from({length:c.cur.g},(_,i)=>`<i class="${i<c.cur.n?'on':''}" style="--d:${.2+i*.1}s"></i>`).join('')}</div><p class="pl66-s">${L(`${c.cur.n} de ${c.cur.g} días esta semana`,`${c.cur.n} of ${c.cur.g} days this week`)}</p>`:''}`},
   {k:'today',h:`<p class="pl66-k">${L('Semana','Week')} ${cw} ${L('de','of')} 12 · ${esc(ph.name)}</p><h2>${today}</h2><p class="pl66-s">${esc(ph.desc)}</p>`},
@@ -12673,7 +12673,7 @@ function story67(id,sl,dur,aria){const n=sl.length;let i=0,t=null;
  const bye=()=>{clearTimeout(t);el.classList.add('off');setTimeout(()=>el.remove(),380)};
  const show=k=>{i=Math.max(0,Math.min(n-1,k));clearTimeout(t);bars.forEach((b,j)=>{b.className=j<i?'d':j===i?'c':'';b.style.setProperty('--t',dur+'ms')});
   st.innerHTML=`<section class="pl66-s0 pl66-${sl[i].k==='logo'||sl[i].k==='oss'?'slam':'x'}">${sl[i].h}</section>`;const go=st.querySelector('.pl66-go');if(go)go.onclick=bye;
-  SFX.play(i===0?'drum':sl[i].k==='oss'?'clang':'swoosh');if(i<n-1)t=setTimeout(()=>show(i+1),dur);else t=setTimeout(bye,dur+1200)};
+  if(sl[i].belt)belt72Sfx(sl[i].fast);else SFX.play(i===0?'drum':sl[i].k==='oss'?'clang':'swoosh');const ms=sl[i].ms||dur;if(i<n-1)t=setTimeout(()=>show(i+1),ms);else t=setTimeout(bye,ms+1200)};
  el.querySelector('.pl66-x').onclick=bye;el.querySelector('.pl66-l-z').onclick=()=>show(i-1);el.querySelector('.pl66-r-z').onclick=()=>{if(i>=n-1)bye();else show(i+1)};
  show(0);return el}
 function intro67(){if(window.__ossNoFlash)return false;let day='';try{day=localStorage.getItem('osslab-intro-day')||''}catch(e){}const td=iso(today());if(day===td)return false;
@@ -12857,12 +12857,53 @@ function wk71Card(d){const mon=monK(today()),cur=wk71Tech(d,mon),man=(d.wkTech||
 const _scHTML71=scHTML;scHTML=function(){let h=_scHTML71();try{if(SC.authed&&SU.view==='semana'){const d=scD();if(d){const c=wk71Card(d);const i=h.indexOf('<div class="sc-body">');if(i>=0){const j=h.indexOf('>',i)+1;h=h.slice(0,j)+c+h.slice(j)}}}}catch(e){console.warn('[osslab] técnica semana',e)}return h};
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.scf||!t.dataset.scf.startsWith('wk71|'))return;const d=scD();if(!d)return;const mon=t.dataset.scf.split('|')[1];d.wkTech=d.wkTech||{};if(t.value)d.wkTech[mon]=t.value;else delete d.wkTech[mon];scSave();if(typeof clSchedulePush==='function')clSchedulePush();try{SFX.play('tick')}catch(e2){}render()},true);
 
+
+/* ================= v72 · Intro: el cinturón se ata y se convierte en el logo ================= */
+/* Un cinturón entra recto desde la izquierda, se enrolla formando la «O», se anuda con un golpe seco,
+   aparece «sslab» y el eslogan. Mismo trazado que el logo (OS_SVG_GIVEN), dibujado por partes. */
+const BELT72_SLOGAN={es:['Átate el cinturón.','Tu coach de BJJ 360, día a día.'],en:['Tie your belt.','Your 360 BJJ coach, day by day.']};
+function belt72(fast){const P=[['M12.5 36.5C10.5 32.8 9.5 28.5 10 23.8C11.2 13.5 19.8 6 30.2 6C41.5 6 50.5 15 50.5 26.2C50.5 31.2 48.7 35.8 45.7 39.3','t',5.2],
+ ['M17.5 17.5C21 13.5 26.2 11.2 31.8 11.8C40.2 12.7 46.2 20.1 45.5 28.5C44.8 36.5 38.2 42.5 30.2 42.5C23.5 42.5 17.5 46.5 14.5 53','o',5.2],
+ ['M28.5 42.5C35.5 42.5 41.8 46.5 45 53','o',5.2],['M27.5 40.5L32.5 44.5','t',4.5]];
+ const sg=[L(BELT72_SLOGAN.es[0],BELT72_SLOGAN.en[0]),L(BELT72_SLOGAN.es[1],BELT72_SLOGAN.en[1])];
+ return `<div class="bl72${fast?' fast':''}" aria-label="OSSLAB"><div class="bl72-row"><span class="bl72-o"><i class="bl72-bar" aria-hidden="true"><b></b><b></b></i><i class="bl72-ring" aria-hidden="true"></i>
+<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">${P.map(([d,c,w],i)=>`<path class="p${i} c-${c}" d="${d}" pathLength="1" stroke-width="${w}" stroke-linecap="round"/>`).join('')}</svg></span><span class="bl72-w"><span class="s1">ss</span><span class="s2">lab</span></span></div>
+<p class="bl72-s1">${esc(sg[0])}</p><p class="bl72-s2">${esc(sg[1])}</p></div>`}
+function belt72Sfx(fast){const k=fast?.62:1;try{SFX.play('swoosh');setTimeout(()=>SFX.play('swoosh'),700*k);setTimeout(()=>{SFX.play('thud');SFX.play('clang')},1750*k);setTimeout(()=>SFX.play('ring'),2150*k)}catch(e){}}
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v72css">.bl72{--k:1;display:flex;flex-direction:column;align-items:center;text-align:center}
+.bl72.fast{--k:.62}
+.bl72-row{display:flex;align-items:center;gap:2px;font:900 64px/1 Outfit,Montserrat,sans-serif;letter-spacing:-.03em}
+.bl72-o{position:relative;width:96px;height:96px;flex:0 0 96px}
+.bl72-o svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:bl72knot calc(.5s*var(--k)) calc(1.75s*var(--k)) cubic-bezier(.3,1.8,.4,1) both}
+.bl72-o path{stroke-dasharray:1 1;stroke-dashoffset:1;opacity:0}
+.bl72-o .c-t{stroke:rgb(230 239 238)}.bl72-o .c-o{stroke:rgb(224 72 16);filter:drop-shadow(0 0 6px rgb(224 72 16 / .6))}
+.bl72-o .p0{animation:bl72draw calc(.75s*var(--k)) calc(.45s*var(--k)) cubic-bezier(.5,0,.3,1) forwards}
+.bl72-o .p1{animation:bl72draw calc(.75s*var(--k)) calc(.8s*var(--k)) cubic-bezier(.5,0,.3,1) forwards}
+.bl72-o .p2{animation:bl72draw calc(.3s*var(--k)) calc(1.45s*var(--k)) ease-out forwards}
+.bl72-o .p3{animation:bl72draw calc(.18s*var(--k)) calc(1.6s*var(--k)) ease-out forwards}
+@keyframes bl72draw{from{opacity:1;stroke-dashoffset:1}to{opacity:1;stroke-dashoffset:0}}@keyframes bl72up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes bl72knot{0%{transform:scale(1)}35%{transform:scale(1.22) rotate(-6deg)}100%{transform:none}}
+.bl72-bar{position:absolute;left:-60vw;top:58%;width:calc(60vw + 64px);height:20px;display:flex;flex-direction:column;gap:2px;transform-origin:100% 50%;animation:bl72bar calc(1.15s*var(--k)) cubic-bezier(.5,0,.3,1) both;filter:drop-shadow(0 4px 10px rgb(0 0 0 / .5))}.bl72-bar::after{content:"";position:absolute;right:6px;top:0;bottom:0;width:26px;border-radius:3px;background:rgb(17 17 17);box-shadow:inset 6px 0 0 rgb(17 17 17),inset 8px 0 0 rgb(240 240 240),inset 12px 0 0 rgb(17 17 17),inset 14px 0 0 rgb(240 240 240)}
+.bl72-bar b{flex:1;border-radius:6px;background:rgb(224 72 16)}.bl72-bar b+b{background:rgb(230 239 238)}
+@keyframes bl72bar{0%{transform:translateX(-40vw) scaleX(1);opacity:1}40%{transform:translateX(0) scaleX(1);opacity:1}100%{transform:translateX(0) scaleX(0);opacity:0}}
+.bl72-ring{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;border:3px solid rgb(224 72 16);opacity:0;animation:fl64ring calc(.8s*var(--k)) calc(1.78s*var(--k)) ease-out}
+.bl72-w{display:inline-flex;clip-path:inset(0 100% 0 0);animation:bl72wm calc(.5s*var(--k)) calc(2.05s*var(--k)) cubic-bezier(.2,.9,.2,1) forwards}
+.bl72-w .s1{color:rgb(230 239 238)}.bl72-w .s2{color:rgb(224 72 16);text-shadow:0 0 18px rgb(224 72 16 / .45)}
+@keyframes bl72wm{to{clip-path:inset(0 0 0 0)}}
+.bl72-s1{margin:22px 0 4px;font:900 28px/1.1 Outfit,Montserrat,sans-serif;color:rgb(255 255 255);letter-spacing:.01em;opacity:0;animation:bl72up .5s calc(2.6s*var(--k)) ease-out forwards}
+.bl72-s2{margin:0;font:600 15px Inter,sans-serif;color:rgb(160 200 225);opacity:0;animation:bl72up .5s calc(2.85s*var(--k)) ease-out forwards}
+#sp65 .bl72-s2{display:none}
+@media (max-width:360px){.bl72-row{font-size:52px}.bl72-o{width:80px;height:80px;flex-basis:80px}}
+#in67.rm .bl72 *,#sp65.rm .bl72 *{animation:none!important;opacity:1!important;clip-path:none!important;stroke-dashoffset:0!important}#in67.rm .bl72-bar,#sp65.rm .bl72-bar,#in67.rm .bl72-ring,#sp65.rm .bl72-ring{display:none}
+@media (prefers-reduced-motion:reduce){.bl72 *{animation:none!important;opacity:1!important;clip-path:none!important;stroke-dashoffset:0!important}.bl72-bar,.bl72-ring{display:none}}
+</style>
 <style id="v71css">#app .tk70-i.tq71{box-shadow:inset 3px 0 0 rgb(80 214 160)}#app .tk70-i.tq71 .tk70-ic{background:rgb(80 214 160 / .18);color:rgb(21 128 61)}
 .tst.s-vis{background:rgb(80 214 160 / .16)!important;color:rgb(21 128 61)!important}
 .wk71 select{width:100%}
