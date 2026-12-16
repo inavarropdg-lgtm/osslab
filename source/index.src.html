@@ -12526,12 +12526,103 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   document.body.appendChild(el);const bye=()=>{if(!el.isConnected)return;el.classList.add('off');setTimeout(()=>el.remove(),420)};el.addEventListener('click',bye);setTimeout(bye,rm?700:1550)}catch(e){}};
  setTimeout(run,0)})();
 
+
+/* ================= v66 · Flash del animal y presentación del plan ================= */
+/* 1) En «¿Qué animal es tu juego?», al tocar un animal se abre su tarjeta antes de elegirlo: estilo, en qué
+      se centra tu técnica y sus técnicas clave. «Elijo este» lo selecciona; «Ver otro» vuelve a la lista.
+   2) Al terminar el cuestionario, tu plan se presenta en unos 10 s con flashes tipo historia (se puede tocar
+      para avanzar, volver o saltar). */
+function fxOn(){return !window.__ossNoFlash}
+function an66Close(){const e=document.getElementById('an66');if(!e)return;e.classList.add('off');setTimeout(()=>e.remove(),320)}
+function an66(v){const A=ANIMALS[v];if(!A)return;an66Close();const d=obD(),adv=['azul','morado','marron','negro'].includes(d.belt),img=ANIM_IMG[v];
+ const foc=A.f.map((sit,i)=>{const ch=chainFor(sit,adv).filter(id=>techById(id)).map(id=>esc(T(techById(id).n)));return `<li style="--d:${.55+i*.12}s"><b>${esc(T(SIT[sit]))}</b>${ch.length?`<span>${ch.join(' → ')}</span>`:''}</li>`}).join('');
+ const keys=(A.keys||[]).filter(id=>techById(id)).slice(0,5).map((id,i)=>`<i style="--d:${.9+i*.07}s">${esc(T(techById(id).n))}</i>`).join('');
+ const el=document.createElement('div');el.id='an66';el.className=RM64()?'rm':'';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',T(A.n));
+ el.innerHTML=`<div class="an66c" style="--ac:${A.col}"><i class="an66-ring"></i>${img?`<div class="an66-img" style="background-image:url('${img}')"></div>`:''}
+<div class="an66-b"><p class="an66-k">${L('Tu juego','Your game')}</p><h2>${esc(T(A.n))}</h2><p class="an66-st">${esc(T(A.st))}</p><p class="an66-tr">${esc(T(A.tr))}</p>
+<p class="an66-h">${L('Tu técnica se va a centrar en','Your technique will focus on')}</p><ul class="an66-f">${foc}</ul>
+${keys?`<p class="an66-h">${L('Técnicas clave','Key techniques')}</p><div class="an66-keys">${keys}</div>`:''}
+<div class="an66-a"><button class="an66-pick">${L(`Elijo ${T(A.n).toLowerCase()==='araña'?'la araña':'el '+T(A.n).toLowerCase()}`,`I pick the ${T(A.n).toLowerCase()}`)}</button><button class="an66-no">${L('Ver otro','See another')}</button></div></div></div>`;
+ document.body.appendChild(el);el.querySelector('.an66-no').onclick=an66Close;el.addEventListener('click',e=>{if(e.target===el)an66Close()});
+ el.querySelector('.an66-pick').onclick=()=>{obD().anim=v;save();render();an66Close();try{if(navigator.vibrate&&!RM64())navigator.vibrate(15)}catch(e){}}}
+/* Presentación del plan en ~10 s */
+function plan66Slides(){const a=S.a||{},A=animOf(a),P=PLANS[S.focus],b=build(),dn=DAYC();
+ const bjj=(a.days||[]).map(i=>dn[i]).join(' · ')||L('Por tu cuenta','On your own'),av=avImg();
+ const ph=(w)=>esc(phase(w).name);
+ return [
+  {k:'slam',h:`${av?`<span class="pl66-av" style="background-image:url('${av}')"></span>`:''}<p class="pl66-k">${L('Tu plan está listo','Your plan is ready')}</p><h2>${esc(T(P))}</h2><p class="pl66-s">${L('12 semanas · hecho para ti','12 weeks · built for you')}</p>`},
+  {k:'game',h:`<p class="pl66-k">${L('Tu juego','Your game')}</p><h2>${A?esc(T(A.n)):L('Lo descubrimos juntos','We’ll find it together')}</h2><p class="pl66-s">${A?esc(T(A.st)):L('Cuando lo tengas claro, elige tu animal en tu perfil.','When you know, pick your animal in your profile.')}</p>${A?`<ul class="pl66-l">${A.f.map((x,i)=>`<li style="--d:${.25+i*.12}s">${esc(T(SIT[x]))}</li>`).join('')}</ul>`:''}`},
+  {k:'week',h:`<p class="pl66-k">${L('Tu semana','Your week')}</p><h2>${L('Tatami','Mat')} + ${L('físico','strength')}</h2><ul class="pl66-l"><li style="--d:.25s"><b>BJJ</b> ${esc(bjj)}</li><li style="--d:.4s"><b>${L('Físico','Strength')}</b> ${b.n} ${L(b.n===1?'sesión':'sesiones',b.n===1?'session':'sessions')} ${L('a la semana','a week')}${a.dur?` · ~${a.dur} min`:''}</li><li style="--d:.55s">${L('El físico va lejos de tus clases más duras','Strength goes away from your hardest classes')}</li></ul>`},
+  {k:'phases',h:`<p class="pl66-k">${L('Cómo avanza','How it progresses')}</p><h2>${L('3 fases','3 phases')}</h2><div class="pl66-ph"><span style="--d:.2s"><b>1–3</b>${ph(1)}</span><span style="--d:.35s"><b>5–7</b>${ph(5)}</span><span style="--d:.5s"><b>9–11</b>${ph(9)}</span></div><p class="pl66-s">${L('Semanas 4, 8 y 12: descarga y un hito para medir cuánto has mejorado.','Weeks 4, 8 and 12: deload and a milestone to measure your progress.')}</p>`},
+  {k:'care',h:`<p class="pl66-k">${L('Sin pasarte','No overdoing it')}</p><h2>${L('Tu plan se adapta','Your plan adapts')}</h2><ul class="pl66-l"><li style="--d:.25s">${L('«¿Cómo llegas hoy?» ajusta la sesión del día','“How do you feel today?” tunes the day’s session')}</li><li style="--d:.4s">${L('Racha semanal: tú eliges cuántos días','Weekly streak: you choose how many days')}</li><li style="--d:.55s">${L('¿Lesión? Congela la semana sin perder nada','Injured? Freeze the week and lose nothing')}</li></ul>`},
+  {k:'oss',h:`<p class="pl66-k">${L('Semana 1','Week 1')}</p><h2 class="pl66-big">¡Oss!</h2><p class="pl66-s">${L('Empieza hoy. Cada clase cuenta.','Start today. Every class counts.')}</p><button class="pl66-go">${L('Vamos','Let’s go')}</button>`}]}
+function plan66(){if(!fxOn()||!S.a)return;const sl=plan66Slides(),n=sl.length,dur=RM64()?2600:1750;let i=0,t=null;
+ const el=document.createElement('div');el.id='pl66';el.className=RM64()?'rm':'';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',L('Tu plan','Your plan'));
+ el.innerHTML=`<div class="pl66-bars">${sl.map(()=>'<i><b></b></i>').join('')}</div><button class="pl66-x" aria-label="${L('Saltar','Skip')}">${L('Saltar','Skip')}</button><div class="pl66-st"></div><button class="pl66-l-z" aria-label="${L('Anterior','Previous')}"></button><button class="pl66-r-z" aria-label="${L('Siguiente','Next')}"></button>`;
+ document.body.appendChild(el);const st=el.querySelector('.pl66-st'),bars=[...el.querySelectorAll('.pl66-bars i')];
+ const bye=()=>{clearTimeout(t);el.classList.add('off');setTimeout(()=>el.remove(),380)};
+ const show=k=>{i=Math.max(0,Math.min(n-1,k));clearTimeout(t);bars.forEach((b,j)=>{b.className=j<i?'d':j===i?'c':'';b.style.setProperty('--t',dur+'ms')});
+  st.innerHTML=`<section class="pl66-s0 pl66-${sl[i].k}">${sl[i].h}</section>`;const go=st.querySelector('.pl66-go');if(go)go.onclick=bye;
+  if(sl[i].k==='slam'||sl[i].k==='oss'){try{if(navigator.vibrate&&!RM64())navigator.vibrate(20)}catch(e){}}
+  if(i<n-1)t=setTimeout(()=>show(i+1),dur)};
+ el.querySelector('.pl66-x').onclick=bye;el.querySelector('.pl66-l-z').onclick=()=>show(i-1);el.querySelector('.pl66-r-z').onclick=()=>{if(i>=n-1)bye();else show(i+1)};
+ show(0)}
+const _act66=act26;act26=function(t,act,v){
+ if(act==='o-anim'&&fxOn()&&inOnboarding()&&v&&v!=='nose'&&ANIMALS[v]){an66(v);return true}
+ if(act==='o-start'&&fxOn()){const r=_act66(t,act,v);setTimeout(plan66,120);return r}
+ return _act66(t,act,v)};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v66css">#an66{position:fixed;inset:0;z-index:100001;display:grid;place-items:center;padding:16px;background:rgb(4 6 9 / .78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:opacity .3s}
+#an66.off{opacity:0;pointer-events:none}
+.an66c{position:relative;overflow:hidden;width:100%;max-width:420px;max-height:calc(100vh - 32px);overflow-y:auto;border-radius:24px;background:rgb(22 25 29);color:rgb(238 240 241);box-shadow:0 0 0 1.5px var(--ac),0 0 40px color-mix(in srgb,var(--ac) 55%,transparent),0 30px 70px rgb(0 0 0 / .6);animation:fl64slam .62s cubic-bezier(.3,1.4,.4,1) both}
+.an66-ring{position:absolute;left:50%;top:28%;width:60px;height:60px;margin:-30px;border-radius:50%;border:3px solid var(--ac);opacity:0;pointer-events:none;animation:fl64ring .8s .3s ease-out}
+.an66-img{height:220px;background:center 22%/cover;position:relative;animation:an66zoom 4s ease-out both}
+.an66-img::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgb(22 25 29))}
+@keyframes an66zoom{from{transform:scale(1.18)}}
+.an66-b{position:relative;padding:4px 20px 18px;margin-top:-42px}
+.an66-k{margin:0;font:800 11.5px Outfit,Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:color-mix(in srgb,var(--ac) 50%,rgb(255 255 255))}
+.an66c h2{margin:2px 0 0;font:900 40px/1 Outfit,Montserrat,sans-serif;letter-spacing:-.01em;color:rgb(255 255 255);text-shadow:0 0 24px color-mix(in srgb,var(--ac) 70%,transparent);animation:sp65up .4s .3s ease-out both}
+.an66-st{margin:6px 0 8px;font:800 16px Outfit,Inter,sans-serif;color:color-mix(in srgb,var(--ac) 40%,rgb(255 255 255));animation:sp65up .4s .4s ease-out both}
+.an66-tr{margin:0 0 12px;font-size:14.5px;line-height:1.5;color:rgb(205 212 220);animation:sp65up .4s .48s ease-out both}
+.an66-h{margin:12px 0 6px;font:800 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgb(160 170 180)}
+.an66-f{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.an66-f li{padding:9px 12px;border-radius:12px;background:rgb(255 255 255 / .05);box-shadow:inset 3px 0 0 var(--ac);font-size:13.5px;line-height:1.4;animation:dk65r .45s var(--d) cubic-bezier(.16,1.2,.3,1) both}
+.an66-f li b{display:block;color:rgb(255 255 255);font-size:14.5px}.an66-f li span{color:rgb(190 198 206)}
+.an66-keys{display:flex;flex-wrap:wrap;gap:6px}.an66-keys i{font-style:normal;font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:99px;background:color-mix(in srgb,var(--ac) 22%,transparent);color:rgb(235 240 245);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 60%,transparent);animation:fl63pop .4s var(--d) cubic-bezier(.2,1.6,.4,1) both}
+.an66-a{display:flex;flex-direction:column;gap:6px;margin-top:16px}
+.an66-pick{height:52px;border:0;border-radius:14px;font:800 16px Outfit,Inter,sans-serif;color:rgb(21 24 27);background:linear-gradient(rgb(255 255 255 / .35),rgb(255 255 255 / 0)),rgb(225 230 235);box-shadow:0 0 0 2px var(--ac),0 0 22px color-mix(in srgb,var(--ac) 55%,transparent);cursor:pointer}
+.an66-no{height:42px;border:0;background:none;color:rgb(205 212 220);font:700 14px Inter,sans-serif;text-decoration:underline;cursor:pointer}
+#pl66{position:fixed;inset:0;z-index:100002;background:radial-gradient(circle at 50% 35%,rgb(14 30 46),rgb(6 8 11) 72%);color:rgb(238 240 241);display:flex;flex-direction:column;transition:opacity .35s}
+#pl66.off{opacity:0;pointer-events:none}
+.pl66-bars{display:flex;gap:4px;padding:calc(12px + env(safe-area-inset-top)) 14px 0}
+.pl66-bars i{flex:1;height:3px;border-radius:3px;background:rgb(255 255 255 / .18);overflow:hidden}.pl66-bars i b{display:block;height:100%;width:0;background:rgb(34 193 241);box-shadow:0 0 8px rgb(34 193 241)}
+.pl66-bars i.d b{width:100%}.pl66-bars i.c b{animation:pl66bar var(--t) linear forwards}@keyframes pl66bar{to{width:100%}}
+.pl66-x{position:absolute;right:12px;top:calc(24px + env(safe-area-inset-top));z-index:3;border:0;background:rgb(255 255 255 / .08);color:rgb(220 226 232);font:700 13px Inter,sans-serif;padding:8px 14px;border-radius:99px;cursor:pointer}
+.pl66-l-z,.pl66-r-z{position:absolute;top:70px;bottom:0;width:34%;border:0;background:none;z-index:1;cursor:pointer}.pl66-l-z{left:0}.pl66-r-z{right:0;width:66%}
+.pl66-st{flex:1;display:grid;place-items:center;padding:24px 26px;position:relative;z-index:2;pointer-events:none}.pl66-st button{pointer-events:auto}
+.pl66-s0{width:100%;max-width:420px;text-align:center;animation:dk65r .5s cubic-bezier(.16,1.2,.3,1) both}
+.pl66-slam,.pl66-oss{animation:fl64slam .62s cubic-bezier(.3,1.4,.4,1) both}
+.pl66-k{margin:0 0 6px;font:800 12px Outfit,Inter,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:rgb(34 193 241)}
+.pl66-s0 h2{margin:0 0 10px;font:900 36px/1.05 Outfit,Montserrat,sans-serif;color:rgb(255 255 255);text-shadow:0 0 26px rgb(34 193 241 / .45)}
+.pl66-big{font-size:72px!important;letter-spacing:.02em}
+.pl66-s{margin:0;font-size:15.5px;line-height:1.5;color:rgb(190 205 218)}
+.pl66-av{display:block;width:120px;height:120px;margin:0 auto 18px;border-radius:50%;background:center 25%/cover;box-shadow:0 0 0 3px rgb(34 193 241),0 0 40px rgb(34 193 241 / .6);animation:sp65av .6s .25s cubic-bezier(.2,1.6,.4,1) both}
+.pl66-l{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;text-align:left}
+.pl66-l li{padding:12px 14px;border-radius:14px;background:rgb(255 255 255 / .06);box-shadow:inset 3px 0 0 rgb(34 193 241);font-size:15px;line-height:1.4;animation:dk65r .45s var(--d) cubic-bezier(.16,1.2,.3,1) both}
+.pl66-l li b{color:rgb(255 255 255);margin-right:6px}
+.pl66-ph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}
+.pl66-ph span{padding:12px 6px;border-radius:14px;background:rgb(255 255 255 / .06);box-shadow:inset 0 0 0 1px rgb(34 193 241 / .4);font-size:13px;font-weight:700;color:rgb(220 228 236);animation:fl63pop .45s var(--d) cubic-bezier(.2,1.6,.4,1) both}
+.pl66-ph b{display:block;font:900 20px Outfit,sans-serif;color:rgb(34 193 241)}
+.pl66-go{position:relative;z-index:4;margin-top:22px;width:100%;height:54px;border:0;border-radius:16px;font:800 17px Outfit,Inter,sans-serif;color:rgb(21 24 27);background:linear-gradient(rgb(255 255 255 / .35),rgb(255 255 255 / 0)),rgb(225 230 235);box-shadow:0 0 0 2px rgb(34 193 241),0 0 26px rgb(34 193 241 / .55);cursor:pointer}
+#an66.rm *,#pl66.rm *{animation:none!important}
+@media (prefers-reduced-motion:reduce){#an66 *,#pl66 *{animation:none!important}}
+</style>
 <style id="v65css">#app .dk65{position:relative;margin:6px 0 10px}
 #app .dk65::before,#app .dk65::after{content:"";position:absolute;left:14px;right:14px;bottom:-8px;height:30px;border-radius:18px;background:rgb(28 31 35);box-shadow:0 0 0 1px rgb(34 193 241 / .25);z-index:0}
 #app .dk65::after{left:28px;right:28px;bottom:-15px;opacity:.6}
