@@ -1,6 +1,6 @@
 """v38 · Popups con entrada de juego y avatar compañero."""
 
-ON = "(()=>{window.__ossNoFlash=0;S.tipsOff=true;document.querySelectorAll('.tipov,#tiplayer').forEach(e=>e.remove());S.fl=null;S.flOpen=false;FLS=0;S.cmp={};CMP.n=null;CMP.q=[];render();return 1})()"
+ON = "(()=>{window.__ossNoFlash=0;S.cfb=Object.assign(fbS(),{on:false});S.fbOpen=false;S.tipsOff=true;document.querySelectorAll('.tipov,#tiplayer').forEach(e=>e.remove());S.fl=null;S.flOpen=false;FLS=0;S.cmp={};CMP.n=null;CMP.q=[];render();return 1})()"
 
 
 def test_hitos_se_estrellan_y_lo_demas_desliza(app):

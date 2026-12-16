@@ -1,6 +1,6 @@
 """v37 · Tarjetas de novedades: solo hechos reales, de una en una, como mucho 3 por apertura."""
 
-ON = "(()=>{window.__ossNoFlash=0;S.fl=null;S.flOpen=false;FLS=0;render();return S.fl&&S.fl.b?1:0})()"
+ON = "(()=>{window.__ossNoFlash=0;S.cfb=Object.assign(fbS(),{on:false});S.fbOpen=false;S.fl=null;S.flOpen=false;FLS=0;render();return S.fl&&S.fl.b?1:0})()"
 
 
 def _log_dias(app, k, n):

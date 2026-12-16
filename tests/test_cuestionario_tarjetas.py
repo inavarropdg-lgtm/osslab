@@ -68,7 +68,9 @@ def test_flash_de_inicio(browser, app_url):
     pg.wait_for_timeout(400)
     assert pg.locator('#in67').count() == 1, 'La primera vez del día sale la intro completa'
     assert pg.locator('#in67 .pl66-bars i').count() == 6
-    pg.wait_for_timeout(1900)
+    assert pg.locator('#in67 .bl72 svg path').count() == 4, 'El cinturón que se ata y se convierte en el logo'
+    assert 'Átate el cinturón' in pg.inner_text('#in67')
+    pg.wait_for_timeout(4700)
     assert pg.locator('#in67 .pl66-bars i.c').count() == 1 and pg.locator('#in67 .pl66-bars i.d').count() == 1, 'Avanza sola'
     pg.click('#in67 .pl66-x')
     pg.wait_for_timeout(600)
@@ -77,6 +79,7 @@ def test_flash_de_inicio(browser, app_url):
     pg.wait_for_timeout(300)
     assert pg.locator('#in67').count() == 0, 'Solo una vez al día'
     assert pg.locator('#sp65').count() == 1, 'Las demás veces, el flash corto'
+    assert pg.locator('#sp65 .bl72.fast').count() == 1
     pg.click('#sp65')
     pg.wait_for_timeout(600)
     assert pg.locator('#sp65').count() == 0, 'Tocando se salta'
