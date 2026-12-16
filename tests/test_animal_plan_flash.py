@@ -33,33 +33,36 @@ def test_presentacion_del_plan(app):
     pg = app.pg
     app.onboarding()
     app.ev("(()=>{window.__ossNoFlash=0;S.ob={step:'p4'};S.phaseApp=false;act26(null,'o-start')})()")
-    pg.wait_for_timeout(400)
-    assert pg.locator('#pl66').count() == 1, 'Al terminar el cuestionario se presenta el plan'
-    assert pg.locator('#pl66 .pl66-bars i').count() == 6
-    assert 'tu plan está listo' in pg.inner_text('#pl66').lower()
-    pg.wait_for_timeout(2500)
-    assert 'tu plan está listo' in pg.inner_text('#pl66').lower(), 'Da tiempo a leer (más de 2,5 s por pantalla)'
-    pg.wait_for_timeout(2200)
-    assert 'tu juego' in pg.inner_text('#pl66').lower(), 'Avanza solo'
-    pg.click('#pl66 .pl66-r-z')
-    pg.wait_for_timeout(300)
-    assert 'tu semana' in pg.inner_text('#pl66').lower()
-    pg.click('#pl66 .pl66-l-z')
-    pg.wait_for_timeout(300)
-    assert 'tu juego' in pg.inner_text('#pl66').lower(), 'Tocando a la izquierda vuelve'
-    for _ in range(4):
-        pg.click('#pl66 .pl66-r-z')
-        pg.wait_for_timeout(250)
-    assert '¡Oss!' in pg.inner_text('#pl66'), 'Llega al final'
-    pg.click('#pl66 .pl66-go')
+    pg.wait_for_timeout(500)
+    assert pg.locator('#pl66.car68').count() == 1, 'Al terminar el cuestionario se presenta el plan en carrusel'
+    assert pg.locator('#pl66 .c68-card').count() == 6
+    assert pg.inner_text('#pl66 .c68-c') == '1/6'
+    pg.wait_for_timeout(3000)
+    assert pg.inner_text('#pl66 .c68-c') == '1/6', 'No pasa solo: se lee a tu ritmo'
+    pg.click('#pl66 .c68-next')
+    pg.wait_for_timeout(700)
+    assert pg.inner_text('#pl66 .c68-c') == '2/6'
+    assert 'tu juego' in pg.inner_text('#pl66 .c68-card.act').lower()
+    pg.click('#pl66 .c68-prev')
+    pg.wait_for_timeout(700)
+    assert pg.inner_text('#pl66 .c68-c') == '1/6'
+    # deslizar: el carrusel se mueve de derecha a izquierda
+    pg.evaluate("(()=>{const t=document.querySelector('#pl66 .c68-tr'),c=t.children[2];t.scrollLeft=c.offsetLeft-(t.clientWidth-c.clientWidth)/2})()")
+    pg.wait_for_timeout(600)
+    assert pg.inner_text('#pl66 .c68-c') == '3/6', 'Deslizando también cambia de tarjeta'
+    for _ in range(3):
+        pg.click('#pl66 .c68-next')
+        pg.wait_for_timeout(600)
+    assert pg.inner_text('#pl66 .c68-c') == '6/6'
+    assert pg.inner_text('#pl66 .c68-next') == 'Vamos'
+    pg.click('#pl66 .c68-next')
     pg.wait_for_timeout(600)
     assert pg.locator('#pl66').count() == 0
-    # saltar
     app.ev("plan66()")
     pg.wait_for_timeout(300)
     pg.click('#pl66 .pl66-x')
     pg.wait_for_timeout(600)
-    assert pg.locator('#pl66').count() == 0
+    assert pg.locator('#pl66').count() == 0, 'Se puede saltar'
     assert app.errors == []
 
 

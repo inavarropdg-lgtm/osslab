@@ -12648,12 +12648,50 @@ function story67(id,sl,dur,aria){const n=sl.length;let i=0,t=null;
 function intro67(){if(window.__ossNoFlash)return false;let day='';try{day=localStorage.getItem('osslab-intro-day')||''}catch(e){}const td=iso(today());if(day===td)return false;
  try{localStorage.setItem('osslab-intro-day',td)}catch(e){}story67('in67',intro67Slides(),RM64()?2400:1650,L('Bienvenida','Welcome'));return true}
 
+
+/* ================= v68 · Presentación del plan en carrusel ================= */
+/* Tarjetas una al lado de otra: pasas de derecha a izquierda deslizando o con «Siguiente», a tu ritmo
+   (sin avance automático). Puntos abajo, sonido de espada en cada cambio, «Vamos» al final. */
+plan66=function(){if(!fxOn()||!S.a)return;const sl=plan66Slides(),n=sl.length;let cur=0;
+ const el=document.createElement('div');el.id='pl66';el.className='car68'+(RM64()?' rm':'');el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',L('Tu plan','Your plan'));
+ el.innerHTML=`<div class="c68-top"><span class="c68-c">1/${n}</span><button class="pl66-x">${L('Saltar','Skip')}</button></div>
+<div class="c68-tr" tabindex="0" aria-roledescription="${L('carrusel','carousel')}">${sl.map((x,i)=>`<section class="c68-card pl66-${x.k}" aria-label="${i+1}/${n}"><div class="c68-in">${x.h}</div></section>`).join('')}</div>
+<div class="c68-f"><button class="c68-prev" aria-label="${L('Anterior','Previous')}">←</button><span class="c68-dots">${sl.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</span><button class="c68-next">${L('Siguiente','Next')}</button></div>`;
+ document.body.appendChild(el);const tr=el.querySelector('.c68-tr'),cards=[...el.querySelectorAll('.c68-card')],dots=[...el.querySelectorAll('.c68-dots i')],nx=el.querySelector('.c68-next'),cc=el.querySelector('.c68-c');
+ const bye=()=>{el.classList.add('off');setTimeout(()=>el.remove(),360)};
+ const mark=i=>{if(i===cur&&cards[i].classList.contains('seen'))return;const ch=i!==cur;cur=i;cards.forEach((c,j)=>c.classList.toggle('act',j===i));cards[i].classList.add('seen');dots.forEach((d,j)=>d.className=j===i?'on':j<i?'d':'');cc.textContent=`${i+1}/${n}`;
+  nx.textContent=i===n-1?L('Vamos','Let’s go'):L('Siguiente','Next');nx.classList.toggle('last',i===n-1);if(ch)SFX.play(i===n-1?'clang':'swoosh')};
+ const go=i=>{i=Math.max(0,Math.min(n-1,i));const c=cards[i];tr.scrollTo({left:c.offsetLeft-(tr.clientWidth-c.clientWidth)/2,behavior:RM64()?'auto':'smooth'});mark(i)};
+ let tm=null;tr.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{const mid=tr.scrollLeft+tr.clientWidth/2;let best=0,bd=1e9;cards.forEach((c,j)=>{const d=Math.abs(c.offsetLeft+c.clientWidth/2-mid);if(d<bd){bd=d;best=j}});mark(best)},70)},{passive:true});
+ tr.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1)});
+ nx.onclick=()=>{if(cur>=n-1){SFX.play('ring');bye()}else go(cur+1)};el.querySelector('.c68-prev').onclick=()=>go(cur-1);el.querySelector('.pl66-x').onclick=bye;
+ el.querySelectorAll('.pl66-go').forEach(b=>b.onclick=()=>{SFX.play('ring');bye()});
+ cards[0].classList.add('act','seen');SFX.play('horn')};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v68css">#pl66.car68{display:flex;flex-direction:column}
+.car68 .c68-top{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 16px 6px}
+.car68 .c68-c{font:800 13px Inter,sans-serif;letter-spacing:.08em;color:rgb(34 193 241)}
+.car68 .pl66-x{position:static}
+.car68 .c68-tr{flex:1;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:10px 9vw 16px;align-items:center;outline:none}
+.car68 .c68-tr::-webkit-scrollbar{display:none}
+.car68 .c68-card{flex:0 0 82vw;max-width:420px;scroll-snap-align:center;min-height:min(62vh,520px);display:grid;place-items:center;border-radius:24px;padding:26px 22px;background:rgb(22 25 29);text-align:center;box-shadow:0 0 0 1.5px rgb(34 193 241 / .35),0 20px 50px rgb(0 0 0 / .5);transform:scale(.9);opacity:.45;transition:transform .35s cubic-bezier(.2,1.2,.3,1),opacity .35s,box-shadow .35s}
+.car68 .c68-card.act{transform:none;opacity:1;box-shadow:0 0 0 1.5px rgb(34 193 241),0 0 30px rgb(34 193 241 / .35),0 24px 60px rgb(0 0 0 / .55)}
+.car68 .c68-in{width:100%}
+.car68 .c68-card:not(.seen) .c68-in *{animation-play-state:paused!important}
+.car68 .c68-f{display:flex;align-items:center;gap:12px;padding:6px 16px calc(18px + env(safe-area-inset-bottom))}
+.car68 .c68-prev{flex:0 0 52px;height:52px;border-radius:16px;border:1px solid rgb(255 255 255 / .16);background:rgb(255 255 255 / .06);color:rgb(220 226 232);font-size:20px;cursor:pointer}
+.car68 .c68-dots{flex:1;display:flex;justify-content:center;gap:7px}.car68 .c68-dots i{width:8px;height:8px;border-radius:99px;background:rgb(255 255 255 / .2);transition:width .3s,background .3s}.car68 .c68-dots i.d{background:rgb(34 193 241 / .5)}.car68 .c68-dots i.on{width:24px;background:rgb(34 193 241);box-shadow:0 0 10px rgb(34 193 241)}
+.car68 .c68-next{flex:0 0 auto;min-width:130px;height:52px;border:0;border-radius:16px;font:800 16px Outfit,Inter,sans-serif;color:rgb(21 24 27);background:linear-gradient(rgb(255 255 255 / .35),rgb(255 255 255 / 0)),rgb(225 230 235);box-shadow:0 0 0 2px rgb(34 193 241),0 0 20px rgb(34 193 241 / .45);cursor:pointer}
+.car68 .c68-next.last{background:rgb(34 193 241);color:rgb(4 20 30)}
+.car68 .pl66-go{display:none}.car68 .c68-card h2{margin:0 0 10px;font:900 34px/1.05 Outfit,Montserrat,sans-serif;color:rgb(255 255 255);text-shadow:0 0 26px rgb(34 193 241 / .45)}.car68 .c68-card h2.pl66-big{font-size:72px}.car68 .c68-card.act.pl66-slam .c68-in,.car68 .c68-card.act.pl66-oss .c68-in{animation:fl64slam .6s cubic-bezier(.3,1.4,.4,1) both}
+@media (min-width:600px){.car68 .c68-card{flex-basis:420px}.car68 .c68-tr{padding-left:calc(50vw - 210px);padding-right:calc(50vw - 210px)}}
+</style>
 <style id="v67css">#in67{position:fixed;inset:0;z-index:100003;background:radial-gradient(circle at 50% 35%,rgb(14 30 46),rgb(6 8 11) 72%);color:rgb(238 240 241);display:flex;flex-direction:column;transition:opacity .35s}
 #in67.off{opacity:0;pointer-events:none}
 #in67 .i67-logo{display:inline-block;filter:drop-shadow(0 0 22px rgb(34 193 241 / .7));margin-bottom:14px}#in67 .oslogo{color:rgb(255 255 255)}
