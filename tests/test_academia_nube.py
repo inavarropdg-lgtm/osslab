@@ -34,10 +34,9 @@ def mundo(browser, cloud_url):
 def entrar(app, email, pw):
     pg = app.pg
     app.fresh()
-    app.click('[data-act=acct-open]', 500)
+    app.click('[data-act=acct-open][data-v=login]', 500)
     pg.fill('#acc-email', email)
     pg.dispatch_event('#acc-email', 'input')
-    pg.check('#acc-cons')
     pg.fill('#acc-pw', pw)
     app.click('[data-act=acc-pw]', 2500)
 

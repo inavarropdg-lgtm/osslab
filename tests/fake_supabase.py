@@ -126,6 +126,22 @@ class FakeSupabase:
         # --- rpc ---
         if path.startswith('/rest/v1/rpc/'):
             fn = path.rsplit('/', 1)[1]
+            if fn == 'signup_account':  # alta directa: cuenta ya confirmada, sin email
+                b = body or {}
+                em = (b.get('p_email') or '').strip().lower()
+                code = (b.get('p_code') or '').replace(' ', '').upper()
+                tel = ''.join(ch for ch in (b.get('p_phone') or '') if ch.isdigit() or ch == '+') or None
+                if len(b.get('p_password') or '') < 8:
+                    return err(400, 'contrasena_corta')
+                if code and not any(a['code'] == code for a in self.t['academies']):
+                    return err(400, 'codigo_no_valido')
+                if em in self.users:
+                    return err(400, 'email_registrado')
+                nid = self.add_user(em, b['p_password'], None)
+                pr = next(x for x in self.t['profiles'] if x['id'] == nid)
+                pr['full_name'] = b.get('p_name')
+                pr['phone'] = tel
+                return send(nid)
             if not uid:
                 return err(401, 'no_autenticado')
             if fn == 'request_join':
@@ -139,10 +155,13 @@ class FakeSupabase:
                     return send(ex['id'])
                 pr = next(p for p in self.t['profiles'] if p['id'] == uid)
                 r = {'id': str(uuid.uuid4()), 'academy_id': ac['id'], 'profile_id': uid, 'display_name': body['p_name'],
-                     'email': pr.get('email'), 'belt': pr.get('belt', 'blanco'), 'stripes': pr.get('stripes', 0),
+                     'email': pr.get('email'), 'phone': pr.get('phone'), 'belt': pr.get('belt', 'blanco'), 'stripes': pr.get('stripes', 0),
                      'share_progress': bool(body['p_share']), 'status': 'pendiente', 'created_at': now()}
                 self.t['join_requests'].append(r)
                 return send(r['id'])
+            if fn == 'create_academy':
+                aid = self.add_academy(uid, body['p_name'], body.get('p_city'), body['p_code'].strip().upper())
+                return send(aid)
             if fn == 'leave_academy':
                 aid = body['p_academy']
                 self.t['member_pub'] = [m for m in self.t['member_pub'] if not (m['academy_id'] == aid and m['profile_id'] == uid)]
