@@ -59,18 +59,24 @@ def test_preguntas_en_tarjetas(app):
 
 
 def test_flash_de_inicio(browser, app_url):
+    """La primera vez del día: intro completa (~10 s) con historias. Después, el flash corto."""
     pg = browser.new_page(viewport={'width': 390, 'height': 844})
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.route('**/fonts.g*/**', lambda r: r.abort())
     pg.goto(app_url)
-    pg.wait_for_timeout(300)
-    assert pg.locator('#sp65').count() == 1, 'Debe salir el flash al abrir'
-    assert pg.locator('#sp65 .oslogo').count() == 1
-    pg.wait_for_timeout(2200)
-    assert pg.locator('#sp65').count() == 0, 'Debe irse solo en menos de 2 s'
+    pg.wait_for_timeout(400)
+    assert pg.locator('#in67').count() == 1, 'La primera vez del día sale la intro completa'
+    assert pg.locator('#in67 .pl66-bars i').count() == 6
+    pg.wait_for_timeout(1900)
+    assert pg.locator('#in67 .pl66-bars i.c').count() == 1 and pg.locator('#in67 .pl66-bars i.d').count() == 1, 'Avanza sola'
+    pg.click('#in67 .pl66-x')
+    pg.wait_for_timeout(600)
+    assert pg.locator('#in67').count() == 0, 'Se puede saltar'
     pg.reload()
-    pg.wait_for_timeout(200)
+    pg.wait_for_timeout(300)
+    assert pg.locator('#in67').count() == 0, 'Solo una vez al día'
+    assert pg.locator('#sp65').count() == 1, 'Las demás veces, el flash corto'
     pg.click('#sp65')
     pg.wait_for_timeout(600)
     assert pg.locator('#sp65').count() == 0, 'Tocando se salta'

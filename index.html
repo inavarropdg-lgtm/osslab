@@ -12555,7 +12555,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   const el=document.createElement('div');el.id='sp65';el.className=rm?'rm':'';el.setAttribute('role','presentation');
   el.innerHTML=`<i class="sp65-ring"></i><i class="sp65-beam"></i><div class="sp65-in">${av&&S.phaseApp?`<span class="sp65-av" style="background-image:url('${av}')"></span>`:''}<div class="sp65-logo">${osslabLogo(46)}</div><p class="sp65-t">${S.a&&S.phaseApp&&nm?L(`¡Oss, ${esc(nm)}!`,`Oss, ${esc(nm)}!`):'BJJ · '+L('Técnica + físico','Technique + strength')}</p><p class="sp65-s">${esc(sub)}</p></div>`;
   document.body.appendChild(el);const bye=()=>{if(!el.isConnected)return;el.classList.add('off');setTimeout(()=>el.remove(),420)};el.addEventListener('click',bye);setTimeout(bye,rm?700:1550)}catch(e){}};
- setTimeout(run,0)})();
+ setTimeout(()=>{try{if(typeof intro67==='function'&&intro67())return}catch(e){}run()},0)})();
 
 
 /* ================= v66 · Flash del animal y presentación del plan ================= */
@@ -12587,14 +12587,14 @@ function plan66Slides(){const a=S.a||{},A=animOf(a),P=PLANS[S.focus],b=build(),d
   {k:'phases',h:`<p class="pl66-k">${L('Cómo avanza','How it progresses')}</p><h2>${L('3 fases','3 phases')}</h2><div class="pl66-ph"><span style="--d:.2s"><b>1–3</b>${ph(1)}</span><span style="--d:.35s"><b>5–7</b>${ph(5)}</span><span style="--d:.5s"><b>9–11</b>${ph(9)}</span></div><p class="pl66-s">${L('Semanas 4, 8 y 12: descarga y un hito para medir cuánto has mejorado.','Weeks 4, 8 and 12: deload and a milestone to measure your progress.')}</p>`},
   {k:'care',h:`<p class="pl66-k">${L('Sin pasarte','No overdoing it')}</p><h2>${L('Tu plan se adapta','Your plan adapts')}</h2><ul class="pl66-l"><li style="--d:.25s">${L('«¿Cómo llegas hoy?» ajusta la sesión del día','“How do you feel today?” tunes the day’s session')}</li><li style="--d:.4s">${L('Racha semanal: tú eliges cuántos días','Weekly streak: you choose how many days')}</li><li style="--d:.55s">${L('¿Lesión? Congela la semana sin perder nada','Injured? Freeze the week and lose nothing')}</li></ul>`},
   {k:'oss',h:`<p class="pl66-k">${L('Semana 1','Week 1')}</p><h2 class="pl66-big">¡Oss!</h2><p class="pl66-s">${L('Empieza hoy. Cada clase cuenta.','Start today. Every class counts.')}</p><button class="pl66-go">${L('Vamos','Let’s go')}</button>`}]}
-function plan66(){if(!fxOn()||!S.a)return;const sl=plan66Slides(),n=sl.length,dur=RM64()?2600:1750;let i=0,t=null;
+function plan66(){if(!fxOn()||!S.a)return;const sl=plan66Slides(),n=sl.length,dur=RM64()?5200:4300;let i=0,t=null;
  const el=document.createElement('div');el.id='pl66';el.className=RM64()?'rm':'';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',L('Tu plan','Your plan'));
  el.innerHTML=`<div class="pl66-bars">${sl.map(()=>'<i><b></b></i>').join('')}</div><button class="pl66-x" aria-label="${L('Saltar','Skip')}">${L('Saltar','Skip')}</button><div class="pl66-st"></div><button class="pl66-l-z" aria-label="${L('Anterior','Previous')}"></button><button class="pl66-r-z" aria-label="${L('Siguiente','Next')}"></button>`;
  document.body.appendChild(el);const st=el.querySelector('.pl66-st'),bars=[...el.querySelectorAll('.pl66-bars i')];
  const bye=()=>{clearTimeout(t);el.classList.add('off');setTimeout(()=>el.remove(),380)};
  const show=k=>{i=Math.max(0,Math.min(n-1,k));clearTimeout(t);bars.forEach((b,j)=>{b.className=j<i?'d':j===i?'c':'';b.style.setProperty('--t',dur+'ms')});
   st.innerHTML=`<section class="pl66-s0 pl66-${sl[i].k}">${sl[i].h}</section>`;const go=st.querySelector('.pl66-go');if(go)go.onclick=bye;
-  if(sl[i].k==='slam'||sl[i].k==='oss'){try{if(navigator.vibrate&&!RM64())navigator.vibrate(20)}catch(e){}}
+  if(sl[i].k==='slam'||sl[i].k==='oss'){try{if(navigator.vibrate&&!RM64())navigator.vibrate(20)}catch(e){}}try{SFX.play(i===0?'horn':sl[i].k==='oss'?'clang':'swoosh')}catch(e){}
   if(i<n-1)t=setTimeout(()=>show(i+1),dur)};
  el.querySelector('.pl66-x').onclick=bye;el.querySelector('.pl66-l-z').onclick=()=>show(i-1);el.querySelector('.pl66-r-z').onclick=()=>{if(i>=n-1)bye();else show(i+1)};
  show(0)}
@@ -12603,12 +12603,97 @@ const _act66=act26;act26=function(t,act,v){
  if(act==='o-start'&&fxOn()){const r=_act66(t,act,v);setTimeout(plan66,120);return r}
  return _act66(t,act,v)};
 
+
+/* ================= v67 · Sonidos de armas medievales e intro completa ================= */
+/* Sonidos sintetizados en la propia app (Web Audio, sin archivos): espada que se desenvaina (swoosh),
+   choque de espadas (clang), golpe de escudo (thud), arco (twang), tambor de guerra (drum), cuerno (horn),
+   daga (tick) y espada que vibra (ring). Se activan con el primer toque (los navegadores no dejan sonar antes)
+   y se apagan en Perfil › Sonidos. */
+const SFX=(function(){let ctx=null,last={},log=[];
+ function on(){return !S.sndOff&&!window.__ossNoSound}
+ function ac(){if(ctx)return ctx;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ctx=new C()}catch(e){ctx=null}return ctx}
+ function unlock(){const c=ac();if(c&&c.state==='suspended')c.resume().catch(()=>{})}
+ ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,unlock,{passive:true,capture:true}));
+ function out(c,vol){const g=c.createGain();g.gain.value=(vol||1)*.55;g.connect(c.destination);return g}
+ function noise(c,dur){const b=c.createBuffer(1,Math.ceil(c.sampleRate*dur),c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=c.createBufferSource();s.buffer=b;return s}
+ function env(g,t,a,peak,dec){g.gain.value=0.0001;g.gain.setValueAtTime(0.0001,0);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
+ const S_={
+  swoosh(c,t){const n=noise(c,.4),f=c.createBiquadFilter(),g=c.createGain();f.type='bandpass';f.Q.value=2.2;f.frequency.setValueAtTime(600,t);f.frequency.exponentialRampToValueAtTime(4800,t+.22);env(g,t,.05,3.2,.28);n.connect(f).connect(g).connect(out(c,.8));n.start(t);n.stop(t+.4)},
+  clang(c,t){[523,1187,1659,2493,3271].forEach((fq,i)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=fq*(1+Math.random()*.01);env(g,t,.002,.32/(i+1),.9-i*.12);o.connect(g).connect(out(c,.9));o.start(t);o.stop(t+1)});
+   const n=noise(c,.08),f=c.createBiquadFilter(),g=c.createGain();f.type='highpass';f.frequency.value=3000;env(g,t,.001,.6,.07);n.connect(f).connect(g).connect(out(c));n.start(t);n.stop(t+.08)},
+  thud(c,t){const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(48,t+.25);env(g,t,.004,.9,.3);o.connect(g).connect(out(c));o.start(t);o.stop(t+.35);
+   const n=noise(c,.12),f=c.createBiquadFilter(),g2=c.createGain();f.type='lowpass';f.frequency.value=900;env(g2,t,.002,.5,.1);n.connect(f).connect(g2).connect(out(c));n.start(t);n.stop(t+.12)},
+  twang(c,t){const o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(196,t+.3);f.type='lowpass';f.frequency.setValueAtTime(3200,t);f.frequency.exponentialRampToValueAtTime(400,t+.35);env(g,t,.003,.7,.4);o.connect(f).connect(g).connect(out(c,.8));o.start(t);o.stop(t+.45)},
+  drum(c,t){[0,.16].forEach((dt,k)=>{const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(110-k*15,t+dt);o.frequency.exponentialRampToValueAtTime(42,t+dt+.3);env(g,t+dt,.004,.9-k*.3,.32);o.connect(g).connect(out(c));o.start(t+dt);o.stop(t+dt+.4)})},
+  horn(c,t){[[196,0],[294,.0]].forEach(([fq,dt])=>{const o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(fq*.94,t+dt);o.frequency.linearRampToValueAtTime(fq,t+dt+.12);f.type='lowpass';f.frequency.setValueAtTime(500,t);f.frequency.linearRampToValueAtTime(1800,t+.25);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.32,t+.1);g.gain.setValueAtTime(.32,t+.6);g.gain.exponentialRampToValueAtTime(.0001,t+1.1);o.connect(f).connect(g).connect(out(c,.8));o.start(t+dt);o.stop(t+1.15)})},
+  tick(c,t){const o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.setValueAtTime(2600,t);o.frequency.exponentialRampToValueAtTime(1400,t+.04);env(g,t,.001,.45,.05);o.connect(g).connect(out(c,.6));o.start(t);o.stop(t+.07)},
+  ring(c,t){[1320,1980,2640].forEach((fq,i)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=fq;env(g,t+i*.04,.003,.4/(i+1),.6);o.connect(g).connect(out(c,.8));o.start(t);o.stop(t+.8)})}};
+ function play(k){log.push(k);if(log.length>50)log.shift();if(!on()||!S_[k])return;const now=Date.now();if(last[k]&&now-last[k]<70)return;last[k]=now;const c=ac();if(!c||c.state!=='running')return;try{S_[k](c,c.currentTime+.01)}catch(e){}}
+ return {play,log,unlock,names:Object.keys(S_),_s:S_}})();
+/* Qué suena en cada sitio */
+const SFX_ACT={'fl-next':'swoosh','fl-go':'swoosh','dk-next':'swoosh','dk-prev':'swoosh','o-next':'drum','o-back':'swoosh','o-start':'horn','str-open':'swoosh','str-close':'swoosh','str-goal':'tick','str-fz':'thud',
+ 'karma-open':'swoosh','prof-open':'swoosh','acct-open':'swoosh','lvl-ok':'clang','qz-hub':'swoosh','theme-set':'tick','snd-set':'tick'};
+const _act67=act26;act26=function(t,act,v){try{if(act&&SFX_ACT[act])SFX.play(SFX_ACT[act]);else if(act&&/^o\d|^o1|^o2|^o3|o-anim|^ckj|^ck/.test(act))SFX.play('tick')}catch(e){}return _act67(t,act,v)};
+let SND_TAB=null;const _render67=render;render=function(){_render67();try{if(S.phaseApp&&S.tab!==SND_TAB){if(SND_TAB!=null)SFX.play('swoosh');SND_TAB=S.tab}
+ const m=document.querySelector('#app .fl63:not(.snd)');if(m){m.classList.add('snd');SFX.play(m.classList.contains('in-slam')?'clang':'swoosh');if(m.classList.contains('k-lvl')||m.classList.contains('k-belt'))setTimeout(()=>SFX.play('horn'),120)}
+ const c=document.querySelector('#app .dk65-card:not([hidden]):not(.snd)');if(c&&!c.classList.contains('still')){c.classList.add('snd');SFX.play(c.classList.contains('in-slam')?'thud':'swoosh')}}catch(e){}};
+/* Sonido también en el avatar compañero, la tarjeta del animal y el cuestionario de Tatami IQ */
+const _cmpNext67=cmpNext;cmpNext=function(){const was=CMP.on;_cmpNext67();if(!was&&CMP.on)SFX.play('twang')};
+const _an67=an66;an66=function(v){_an67(v);SFX.play('clang');setTimeout(()=>SFX.play('thud'),90)};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.an66-pick,.pl66-go');if(b)SFX.play('ring')},true);
+/* Perfil › Sonidos */
+const _pv67=profileView;profileView=function(){let h=_pv67();if(h.includes('data-act="snd-set"'))return h;const on=!S.sndOff;
+ const row=`<div class="trow sndrow"><span class="pic sm t-slate">${ic('Swords')}</span><span class="tb"><span class="tt">${L('Sonidos','Sounds')}</span><span class="seg3" role="group" aria-label="${L('Sonidos','Sounds')}"><button data-act="snd-set" data-v="1" aria-pressed="${on}">${L('Sí','On')}</button><button data-act="snd-set" data-v="0" aria-pressed="${!on}">${L('No','Off')}</button></span></span></div>`;
+ const i=h.indexOf('<div class="trow themerow"');return i<0?h+row:h.slice(0,i)+row+h.slice(i)};
+const _act67b=act26;act26=function(t,act,v){if(act==='snd-set'){S.sndOff=v==='0';save();render();if(!S.sndOff)setTimeout(()=>SFX.play('clang'),30);return true}return _act67b(t,act,v)};
+
+/* ---------- Intro completa (la primera vez que abres la app cada día, ~10 s) ---------- */
+function intro67Slides(){const av=avImg(),nm=(prof().name||'').split(' ')[0];
+ if(!(S.a&&S.phaseApp))return [
+  {k:'logo',h:`<div class="i67-logo">${osslabLogo(52)}</div><p class="pl66-s">${L('Entrena fuera del tatami. Rinde dentro.','Train off the mat. Perform on it.')}</p>`},
+  {k:'a',h:`<p class="pl66-k">${L('Tu coach de BJJ 360','Your 360 BJJ coach')}</p><h2>${L('Día a día','Day by day')}</h2><p class="pl66-s">${L('Técnica, físico y constancia en una sola app.','Technique, strength and consistency in one app.')}</p>`},
+  {k:'b',h:`<p class="pl66-k">${L('Tu plan','Your plan')}</p><h2>${L('12 semanas','12 weeks')}</h2><ul class="pl66-l"><li style="--d:.2s">${L('Hecho a tu cinturón y tus días','Built for your belt and your days')}</li><li style="--d:.35s">${L('Físico lejos de tus clases duras','Strength away from your hard classes')}</li></ul>`},
+  {k:'c',h:`<p class="pl66-k">${L('Tu juego','Your game')}</p><h2>${L('Elige tu animal','Pick your animal')}</h2><div class="i67-an">${Object.keys(ANIMALS).map((k,i)=>ANIM_FACE[k]?`<span style="--d:${.15+i*.08}s;background-image:url('${ANIM_FACE[k]}')"></span>`:'').join('')}</div>`},
+  {k:'d',h:`<p class="pl66-k">${L('Sube de nivel','Level up')}</p><h2>${L('Racha, niveles y tu academia','Streaks, levels and your academy')}</h2><p class="pl66-s">${L('Tu profe valida tus clases y te evalúa.','Your coach validates your classes and reviews you.')}</p>`},
+  {k:'oss',h:`<h2 class="pl66-big">¡Oss!</h2><p class="pl66-s">${L('Empieza en 2 minutos, sin pago.','Start in 2 minutes, no payment.')}</p><button class="pl66-go">${L('Empezar','Start')}</button>`}];
+ let g={};try{g=gameState()||{}}catch(e){}let c=null;try{c=strCalc()}catch(e){}const cw=curWeek(),ph=phase(cw),nq=(flS().q||[]).length;
+ const today=typeof isClassDay==='function'&&isClassDay()?L('Hoy hay clase de BJJ','BJJ class today'):L('Día de físico o de recuperar','Strength or recovery day');
+ const pct=g.need?Math.round(100*g.cur/g.need):0;
+ return [
+  {k:'logo',h:`<div class="i67-logo">${osslabLogo(52)}</div><p class="pl66-s">${L('Entrena fuera del tatami. Rinde dentro.','Train off the mat. Perform on it.')}</p>`},
+  {k:'me',h:`${av?`<span class="pl66-av" style="background-image:url('${av}')"></span>`:''}<h2>${nm?L(`¡Oss, ${esc(nm)}!`,`Oss, ${esc(nm)}!`):'¡Oss!'}</h2><p class="pl66-s">${L('Nivel','Level')} ${g.lvl||1} · ${esc(T(rankOf(g.lvl||1)))}</p><div class="i67-xp"><i style="--p:${pct}%"></i></div><p class="i67-n">${g.cur||0} / ${g.need||0} XP</p>`},
+  {k:'streak',h:`<p class="pl66-k">${L('Tu racha','Your streak')}</p><h2>${c&&c.run?`🔥 ${c.run} ${L(c.run===1?'semana':'semanas',c.run===1?'week':'weeks')}`:L('Empieza tu racha','Start your streak')}</h2>${c?`<div class="i67-d">${Array.from({length:c.cur.g},(_,i)=>`<i class="${i<c.cur.n?'on':''}" style="--d:${.2+i*.1}s"></i>`).join('')}</div><p class="pl66-s">${L(`${c.cur.n} de ${c.cur.g} días esta semana`,`${c.cur.n} of ${c.cur.g} days this week`)}</p>`:''}`},
+  {k:'today',h:`<p class="pl66-k">${L('Semana','Week')} ${cw} ${L('de','of')} 12 · ${esc(ph.name)}</p><h2>${today}</h2><p class="pl66-s">${esc(ph.desc)}</p>`},
+  {k:'news',h:nq?`<p class="pl66-k">${L('Novedades','News')}</p><h2>${L(`Tienes ${nq} novedad${nq===1?'':'es'}`,`You have ${nq} update${nq===1?'':'s'}`)}</h2><p class="pl66-s">${L('Te las enseño al entrar.','I will show you when you go in.')}</p>`:`<p class="pl66-k">${L('Próximo hito','Next milestone')}</p><h2>${L('Semana','Week')} ${cw<=4?4:cw<=8?8:12}</h2><p class="pl66-s">${L('Descarga y test para medir cuánto has mejorado.','Deload and a test to measure your progress.')}</p>`},
+  {k:'oss',h:`<h2 class="pl66-big">¡Oss!</h2><p class="pl66-s">${L('Cada clase cuenta.','Every class counts.')}</p><button class="pl66-go">${L('Entrar','Enter')}</button>`}]}
+function story67(id,sl,dur,aria){const n=sl.length;let i=0,t=null;
+ const el=document.createElement('div');el.id=id;el.className='pl66x'+(RM64()?' rm':'');el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',aria);
+ el.innerHTML=`<div class="pl66-bars">${sl.map(()=>'<i><b></b></i>').join('')}</div><button class="pl66-x">${L('Saltar','Skip')}</button><div class="pl66-st"></div><button class="pl66-l-z" aria-label="${L('Anterior','Previous')}"></button><button class="pl66-r-z" aria-label="${L('Siguiente','Next')}"></button>`;
+ document.body.appendChild(el);const st=el.querySelector('.pl66-st'),bars=[...el.querySelectorAll('.pl66-bars i')];
+ const bye=()=>{clearTimeout(t);el.classList.add('off');setTimeout(()=>el.remove(),380)};
+ const show=k=>{i=Math.max(0,Math.min(n-1,k));clearTimeout(t);bars.forEach((b,j)=>{b.className=j<i?'d':j===i?'c':'';b.style.setProperty('--t',dur+'ms')});
+  st.innerHTML=`<section class="pl66-s0 pl66-${sl[i].k==='logo'||sl[i].k==='oss'?'slam':'x'}">${sl[i].h}</section>`;const go=st.querySelector('.pl66-go');if(go)go.onclick=bye;
+  SFX.play(i===0?'drum':sl[i].k==='oss'?'clang':'swoosh');if(i<n-1)t=setTimeout(()=>show(i+1),dur);else t=setTimeout(bye,dur+1200)};
+ el.querySelector('.pl66-x').onclick=bye;el.querySelector('.pl66-l-z').onclick=()=>show(i-1);el.querySelector('.pl66-r-z').onclick=()=>{if(i>=n-1)bye();else show(i+1)};
+ show(0);return el}
+function intro67(){if(window.__ossNoFlash)return false;let day='';try{day=localStorage.getItem('osslab-intro-day')||''}catch(e){}const td=iso(today());if(day===td)return false;
+ try{localStorage.setItem('osslab-intro-day',td)}catch(e){}story67('in67',intro67Slides(),RM64()?2400:1650,L('Bienvenida','Welcome'));return true}
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v67css">#in67{position:fixed;inset:0;z-index:100003;background:radial-gradient(circle at 50% 35%,rgb(28 31 35),rgb(10 11 13) 72%);color:rgb(238 240 241);display:flex;flex-direction:column;transition:opacity .35s}
+#in67.off{opacity:0;pointer-events:none}
+#in67 .i67-logo{display:inline-block;filter:drop-shadow(0 0 22px rgb(34 193 241 / .7));margin-bottom:14px}#in67 .oslogo{color:rgb(255 255 255)}
+.i67-xp{height:10px;border-radius:9px;background:rgb(255 255 255 / .1);overflow:hidden;margin:14px auto 6px;max-width:280px}.i67-xp i{display:block;height:100%;width:var(--p);border-radius:9px;background:linear-gradient(90deg,rgb(0 140 255),rgb(34 193 241));box-shadow:0 0 12px rgb(34 193 241);animation:fl63bar 1s .3s cubic-bezier(.2,.9,.2,1) both}
+.i67-n{margin:0;font:700 12px Inter,sans-serif;color:rgb(180 186 190)}
+.i67-d{display:flex;justify-content:center;gap:10px;margin:16px 0 12px}.i67-d i{width:30px;height:30px;border-radius:50%;border:2px solid rgb(255 150 70 / .45);animation:fl63pop .45s var(--d) cubic-bezier(.2,1.6,.4,1) both}.i67-d i.on{background:rgb(255 150 70);box-shadow:0 0 14px rgb(255 150 70)}
+.i67-an{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:14px}.i67-an span{width:52px;height:52px;border-radius:50%;background:center/cover;box-shadow:0 0 0 2px rgb(34 193 241 / .7);animation:fl63pop .45s var(--d) cubic-bezier(.2,1.6,.4,1) both}
+.sndrow .seg3{max-width:160px}
+</style>
 <style id="v66css">#an66{position:fixed;inset:0;z-index:100001;display:grid;place-items:center;padding:16px;background:rgb(10 11 13 / .78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:opacity .3s}
 #an66.off{opacity:0;pointer-events:none}
 .an66c{position:relative;overflow:hidden;width:100%;max-width:420px;max-height:calc(100vh - 32px);overflow-y:auto;border-radius:24px;background:rgb(10 11 13);color:rgb(238 240 241);box-shadow:0 0 0 1.5px var(--ac),0 0 40px color-mix(in srgb,var(--ac) 55%,transparent),0 30px 70px rgb(0 0 0 / .6);animation:fl64slam .62s cubic-bezier(.3,1.4,.4,1) both}

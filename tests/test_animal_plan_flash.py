@@ -37,7 +37,9 @@ def test_presentacion_del_plan(app):
     assert pg.locator('#pl66').count() == 1, 'Al terminar el cuestionario se presenta el plan'
     assert pg.locator('#pl66 .pl66-bars i').count() == 6
     assert 'tu plan está listo' in pg.inner_text('#pl66').lower()
-    pg.wait_for_timeout(1800)
+    pg.wait_for_timeout(2500)
+    assert 'tu plan está listo' in pg.inner_text('#pl66').lower(), 'Da tiempo a leer (más de 2,5 s por pantalla)'
+    pg.wait_for_timeout(2200)
     assert 'tu juego' in pg.inner_text('#pl66').lower(), 'Avanza solo'
     pg.click('#pl66 .pl66-r-z')
     pg.wait_for_timeout(300)
@@ -45,8 +47,10 @@ def test_presentacion_del_plan(app):
     pg.click('#pl66 .pl66-l-z')
     pg.wait_for_timeout(300)
     assert 'tu juego' in pg.inner_text('#pl66').lower(), 'Tocando a la izquierda vuelve'
-    pg.wait_for_timeout(4 * 1750 + 600)
-    assert '¡Oss!' in pg.inner_text('#pl66'), 'En unos 10 s llega al final'
+    for _ in range(4):
+        pg.click('#pl66 .pl66-r-z')
+        pg.wait_for_timeout(250)
+    assert '¡Oss!' in pg.inner_text('#pl66'), 'Llega al final'
     pg.click('#pl66 .pl66-go')
     pg.wait_for_timeout(600)
     assert pg.locator('#pl66').count() == 0
@@ -56,4 +60,20 @@ def test_presentacion_del_plan(app):
     pg.click('#pl66 .pl66-x')
     pg.wait_for_timeout(600)
     assert pg.locator('#pl66').count() == 0
+    assert app.errors == []
+
+
+def test_sonidos_y_ajuste(app):
+    pg = app.pg
+    app.onboarding()
+    names = app.ev('SFX.names')
+    assert set(['swoosh', 'clang', 'thud', 'twang', 'drum', 'horn', 'tick', 'ring']) <= set(names)
+    app.ev("(()=>{SFX.log.length=0;S.tab='hoy';render();S.tab='plan';render()})()")
+    assert 'swoosh' in app.ev('SFX.log'), 'Cambiar de sección suena'
+    app.ev("(()=>{S.view='prof';render()})()")
+    pg.wait_for_timeout(300)
+    assert pg.locator('[data-act=snd-set]').count() == 2, 'Perfil › Sonidos'
+    app.click('[data-act=snd-set][data-v="0"]', 300)
+    assert app.ev('S.sndOff') is True
+    app.ev("(()=>{SFX.play('clang')})()")
     assert app.errors == []
