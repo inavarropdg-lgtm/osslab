@@ -12416,12 +12416,95 @@ const _ov63=overlays;overlays=function(){const o=_ov63();if(!S.flOpen)return o;i
 const _render63=render;render=function(){_render63();if(!flOff()&&!S.flOpen){flDetect();flSchedule()}};
 const _act63=act26;act26=function(t,act,v){if(act==='fl-next'){flNext(false);return true}if(act==='fl-go'){flNext(true);return true}return _act63(t,act,v)};
 
+
+/* ================= v64 · Popups con entrada de juego y avatar compañero ================= */
+/* Tarjetas: los momentos grandes (grado, nivel, hitos, racha, academia) entran estrellándose con impacto;
+   el resto entra deslizando de izquierda a derecha. Se descartan con «Siguiente» o deslizando a la derecha.
+   Avatar compañero: aparece abajo, sin tapar la pantalla, cuando registras algo y, como mucho una vez al día,
+   para recordar algo pendiente (tarea del profe, solicitud a tu academia, cómo llegas hoy en día de clase).
+   Nunca pide entrenar más ni sale con molestias registradas para empujarte. */
+const RM64=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+function avImg(){return S.a&&ANIM_IMG[S.a.anim]||''}
+const _flHTML64=flHTML;flHTML=function(){const h=_flHTML64();const e=flCur();if(!h||!e)return h;const big=FL_K[e.k].cel;
+ let o=h.replace('class="modal fl63 ',`class="modal fl63 ${big?'in-slam':'in-slide'} `);
+ const av=avImg();if(av&&e.k!=='lvl')o=o.replace('<span class="fl63-ic">',`<span class="fl64-av" style="background-image:url('${av}')" aria-hidden="true"></span><span class="fl63-ic">`);
+ if(big)o=o.replace('<i class="fl63-sh"','<i class="fl64-ring" aria-hidden="true"></i><i class="fl63-sh"');
+ return o};
+function flOut(go){const m=document.querySelector('#app .fl63');if(!m||RM64()){flNext(go);return}if(m.classList.contains('out'))return;m.classList.add('out');setTimeout(()=>flNext(go),300)}
+const _act64=act26;act26=function(t,act,v){if(act==='fl-next'){flOut(false);return true}if(act==='fl-go'){flOut(true);return true}return _act64(t,act,v)};
+/* Deslizar a la derecha para descartar */
+(function(){let x0=null,y0=0,el=null;
+ document.addEventListener('touchstart',e=>{const c=e.target.closest&&e.target.closest('#app .fl63c');if(!c)return;el=c;x0=e.touches[0].clientX;y0=e.touches[0].clientY;c.style.transition='none'},{passive:true});
+ document.addEventListener('touchmove',e=>{if(!el||x0==null)return;const dx=e.touches[0].clientX-x0,dy=e.touches[0].clientY-y0;if(Math.abs(dy)>Math.abs(dx))return;el.style.transform=`translateX(${Math.max(0,dx)}px) rotate(${Math.max(0,dx)/30}deg)`},{passive:true});
+ document.addEventListener('touchend',e=>{if(!el)return;const dx=(e.changedTouches[0]||{}).clientX-x0;const c=el;el=null;x0=null;c.style.transition='';if(dx>90)flOut(false);else c.style.transform=''},{passive:true})})();
+/* Impacto: la pantalla tiembla un instante al estrellarse la tarjeta */
+const _render64=render;render=function(){_render64();const m=document.querySelector('#app .fl63.in-slam:not(.hit)');if(m&&!RM64()){m.classList.add('hit');const a=document.getElementById('app');if(a){a.classList.remove('fl64-shake');void a.offsetWidth;a.classList.add('fl64-shake');setTimeout(()=>a.classList.remove('fl64-shake'),520)}}if(S.flOpen){const c=document.querySelector('.cp64');if(c){c.remove();CMP.on=false}}cmpTick()};
+
+/* ---------- Avatar compañero ---------- */
+const CMP={n:null,q:[],t:null,on:false};
+function cmpS(){if(!S.cmp||typeof S.cmp!=='object')S.cmp={};return S.cmp}
+function cmpTotal(){let n=(S.log.ses||[]).length+Object.keys(S.ex||{}).length;try{n+=matRaw().length}catch(e){}return n}
+function cmpBusy(){return flOff()||S.flOpen||!!document.querySelector('#app .modal,.tipov,#tiplayer')||flBusy()||S.lvlUp}
+function cmpSay(m){if(window.__ossNoFlash)return;if(CMP.q.some(x=>x.id===m.id))return;CMP.q.push(m);cmpNext()}
+function cmpNext(){if(CMP.on||!CMP.q.length)return;if(cmpBusy()){clearTimeout(CMP.t);CMP.t=setTimeout(cmpNext,1500);return}
+ const m=CMP.q.shift();CMP.on=true;const old=document.querySelector('.cp64');if(old)old.remove();const av=avImg();
+ const el=document.createElement('div');el.className='cp64'+(RM64()?' rm':'');el.setAttribute('role','status');
+ el.innerHTML=`${av?`<span class="cp64-av" style="background-image:url('${av}')"></span>`:`<span class="cp64-av cp64-ic">${ic('Zap')}</span>`}<button class="cp64-b"${m.act?` data-cmp="${m.act}"`:''}><b>${m.t}</b><span>${m.b}</span></button><button class="cp64-x" aria-label="${L('Cerrar','Close')}">×</button>`;
+ document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('on'));
+ const bye=()=>{if(!el.isConnected)return;el.classList.remove('on');el.classList.add('off');setTimeout(()=>{el.remove();CMP.on=false;cmpNext()},350)};
+ el.querySelector('.cp64-x').onclick=bye;el.querySelector('.cp64-b').onclick=()=>{bye();if(m.act)cmpAct(m.act)};
+ setTimeout(bye,m.ms||5200)}
+function cmpAct(a){if(a==='hoy-ck'){S.tab='hoy';S.view=null;save();render();setTimeout(()=>{const c=document.querySelector('#app .ck');if(c)c.scrollIntoView({behavior:RM64()?'auto':'smooth',block:'center'})},120)}
+ else if(a==='prog'){S.tab='prog';S.view=null;save();render();window.scrollTo(0,0)}
+ else if(a==='racha'){S.tab='hoy';S.strOpen=true;save();render()}}
+/* Qué decir al registrar */
+function cmpLogged(){let t=L('¡Registrado!','Logged!'),b=L('Suma a tu nivel y a tu progreso.','It adds to your level and progress.');
+ try{const c=strCalc(),h=c.cur;if(h.k==='ok')b=h.n===h.g?L(`Objetivo de la semana cumplido: ${h.g} de ${h.g} días.`,`Weekly goal done: ${h.g} of ${h.g} days.`):L(`${h.n} días esta semana: ya vas sobrado. Descansar también cuenta.`,`${h.n} days this week: above your goal. Rest counts too.`);
+  else if(h.k==='cur')b=L(`Llevas ${h.n} de ${h.g} días esta semana.`,`${h.n} of ${h.g} days this week.`)}catch(e){}
+ const k=myLink();if(k&&k.status==='vinculado')b+=' '+L('Tu profe la validará en su lista.','Your coach will validate it.');
+ cmpSay({id:'log'+Date.now(),t,b,act:'racha',ms:4200})}
+/* Lo pendiente (una vez al día) */
+function cmpPending(){const st=cmpS(),day=iso(today());if(st.day===day)return;
+ const k=myLink(),co=flCoach(),ds=iso(today());let m=null;
+ const tk=co&&(co.tasks||[]).filter(t=>!t.due||t.due>=ds);
+ if(tk&&tk.length)m={id:'task',t:L('Tienes una tarea de tu profe','Your coach sent you a task'),b:esc(tk[0].title)+(tk.length>1?L(` y ${tk.length-1} más`,` and ${tk.length-1} more`):'')};
+ else if(k&&k.status==='pendiente')m={id:'join',t:L('Tu solicitud está en camino','Your request is on its way'),b:L('Tu profe aún tiene que aceptarla. Te aviso cuando lo haga.','Your coach still has to accept it. I will let you know.')};
+ else if(typeof isClassDay==='function'&&isClassDay()&&!(S.ck||{})[ds]&&!painNow())m={id:'ck',t:L('Hoy hay clase','Class day today'),b:L('¿Cómo llegas? Son 5 toques y ajusto tu día.','How do you feel? 5 taps and I tune your day.'),act:'hoy-ck'};
+ st.day=day;save();if(m)setTimeout(()=>cmpSay(m),2600)}
+function cmpTick(){if(window.__ossNoFlash||flOff())return;const n=cmpTotal();if(CMP.n!=null&&n>CMP.n)setTimeout(cmpLogged,700);CMP.n=n;if(!S.flOpen&&!(flS().q.length))cmpPending()}
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v64css">#app .fl63.in-slide .fl63c{animation:fl64slide .55s cubic-bezier(.16,1.2,.3,1) both}
+@keyframes fl64slide{0%{opacity:0;transform:translateX(-120%) skewX(12deg)}70%{transform:translateX(4%) skewX(-3deg)}100%{opacity:1;transform:none}}
+#app .fl63.in-slam .fl63c{animation:fl64slam .62s cubic-bezier(.3,1.4,.4,1) both}
+@keyframes fl64slam{0%{opacity:0;transform:scale(2.1) rotate(-8deg);filter:blur(6px)}55%{opacity:1;transform:scale(.94) rotate(1deg);filter:none}75%{transform:scale(1.03)}100%{transform:none}}
+#app .fl64-ring{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;border:3px solid var(--fc);opacity:0;pointer-events:none;animation:fl64ring .7s .32s ease-out}
+@keyframes fl64ring{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(12)}}
+#app .fl63.out .fl63c{animation:fl64out .3s cubic-bezier(.5,0,.8,.4) forwards}
+@keyframes fl64out{to{opacity:0;transform:translateX(130%) rotate(8deg)}}
+#app .fl63.out{transition:opacity .3s;opacity:0}
+#app.fl64-shake{animation:fl64shk .45s cubic-bezier(.36,.07,.19,.97)}
+@keyframes fl64shk{10%,90%{transform:translate(-1px,1px)}20%,80%{transform:translate(3px,-2px)}30%,50%,70%{transform:translate(-5px,2px)}40%,60%{transform:translate(5px,-1px)}}
+#app .fl64-av{width:40px;height:40px;border-radius:50%;background:center 25%/cover;box-shadow:0 0 0 2px var(--fc);flex:0 0 auto;animation:fl63pop .5s .2s cubic-bezier(.2,1.6,.4,1) both}
+.cp64{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9997;display:flex;align-items:center;gap:10px;max-width:440px;margin:0 auto;pointer-events:none}
+.cp64>*{pointer-events:auto}
+.cp64-av{flex:0 0 58px;width:58px;height:58px;border-radius:50%;background:center 25%/cover rgb(22 25 29);box-shadow:0 0 0 2.5px rgb(34 193 241),0 0 22px rgb(34 193 241 / .55);transform:translateX(-140%) rotate(-30deg);transition:transform .45s cubic-bezier(.2,1.5,.4,1)}
+.cp64-ic{display:grid;place-items:center;color:rgb(34 193 241)}.cp64-ic svg{width:26px;height:26px}
+.cp64-b{flex:1;min-width:0;text-align:left;display:flex;flex-direction:column;gap:2px;padding:10px 14px;border:0;border-radius:16px 16px 16px 4px;background:rgb(22 25 29 / .96);color:rgb(205 212 220);font:14px/1.35 Inter,system-ui,sans-serif;box-shadow:0 0 0 1px rgb(34 193 241 / .55),0 10px 30px rgb(0 0 0 / .45);transform:scale(.2) translateX(-60%);opacity:0;transform-origin:0 100%;transition:transform .4s .12s cubic-bezier(.2,1.4,.4,1),opacity .2s .12s;cursor:pointer}
+.cp64-b b{font:800 15px/1.2 Outfit,Montserrat,sans-serif;color:rgb(255 255 255)}
+.cp64-x{flex:0 0 32px;width:32px;height:32px;border-radius:50%;border:0;background:rgb(22 25 29 / .9);color:rgb(205 212 220);font-size:18px;opacity:0;transition:opacity .2s .3s;cursor:pointer}
+.cp64.on .cp64-av{transform:none;animation:cp64bob 2.2s .5s ease-in-out infinite}.cp64.on .cp64-b{transform:none;opacity:1}.cp64.on .cp64-x{opacity:1}
+.cp64.off .cp64-av{transform:translateX(-140%) rotate(-30deg)}.cp64.off .cp64-b{transform:scale(.2) translateX(-60%);opacity:0;transition-delay:0s}.cp64.off .cp64-x{opacity:0;transition-delay:0s}
+@keyframes cp64bob{50%{transform:translateY(-4px)}}
+.cp64.rm .cp64-av,.cp64.rm .cp64-b,.cp64.rm .cp64-x{transition:none;animation:none}
+#app .fl63c .conf i:nth-child(3n){animation-delay:.05s;top:-30px}#app .fl63c .conf i:nth-child(3n+1){animation-delay:.32s;width:6px;height:10px}#app .fl63c .conf i:nth-child(3n+2){animation-delay:.18s;top:-48px;transform:rotate(35deg)}#app .fl63c .conf i:nth-child(4n){animation-duration:2.9s}
+@media (prefers-reduced-motion:reduce){#app .fl63 .fl63c,#app .fl64-ring,#app.fl64-shake,#app .fl64-av{animation:none!important}}
+</style>
 <style id="v63css">#app .modal.fl63{z-index:9998;background:rgb(4 6 9 / .72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);align-items:center;padding:20px}
 #app .fl63c{position:relative;overflow:hidden;width:100%;max-width:400px;border-radius:22px;padding:20px 20px 18px;background:radial-gradient(130% 70% at 50% 0%,color-mix(in srgb,var(--fc) 22%,rgb(22 25 29)),rgb(22 25 29) 70%);color:rgb(238 240 241);box-shadow:0 0 0 1.5px var(--fc),0 0 28px color-mix(in srgb,var(--fc) 45%,transparent),0 24px 60px rgb(0 0 0 / .55);animation:fl63in .55s cubic-bezier(.2,1.25,.35,1) both;transform-origin:50% 80%}
 @keyframes fl63in{from{opacity:0;transform:perspective(700px) translateY(40px) rotateX(22deg) scale(.86)}}
