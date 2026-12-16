@@ -12051,12 +12051,155 @@ const _scAct58b=scAct;scAct=function(a,v,el){if(a==='fb-send'){fbSend('profesor'
 const _prof58=profileView;profileView=function(){const h=_prof58();try{return h+`<div class="pad">${fbCard('alumno')}</div>`}catch(e){return h}};
 const _aj58=scAjustes;scAjustes=function(){const h=_aj58();try{const A=clStaffAcc();const st=A?`<div class="sc-card cl58"><h2>${ic('Check')} ${L('Academia en la nube','Academy in the cloud')}</h2><p class="sc-s">${CL.err?L('Último intento con error: ','Last attempt failed: ')+esc(CL.err):L('Todo lo que cambias se guarda y lo ven tus alumnos en su móvil.','Everything you change is saved and your members see it on their phone.')}</p><button class="sc-btn" data-sc="cl-sync">${L('Sincronizar ahora','Sync now')}</button></div>`:'';return h+st+fbCard('profesor')}catch(e){return h}};
 
+
+/* ================= v59 · Alta y entrada de academias con cuentas reales (Supabase) ================= */
+/* Antes, «Crear tu academia» y «Entrar» guardaban la cuenta solo en el móvil y no enviaban nada.
+   Con Supabase activo: Entrar = email + contraseña reales; Crear = cuenta real + academia en la nube. */
+function clCode(){return 'OSS-'+Math.random().toString(36).slice(2,6).toUpperCase()}
+function clCreateAcademy(name,city){const code=clCode();
+ return sbA('/rest/v1/rpc/create_academy',{method:'POST',body:{p_name:name,p_city:city||'',p_code:code}}).then(()=>clOpenStaff())}
+function clNewPage(){return `<div class="scp"><header class="scp-top">${scLogo()}<nav>${langToggle()}<button class="sc-btn ghost" data-sc="cl-out">${L('Salir','Sign out')}</button></nav></header>
+<div class="sc-auth"><h1>${L('Crea tu academia','Create your academy')}</h1><p class="sc-hint">${L('Has entrado como ','Signed in as ')}<b>${esc((AUTH&&AUTH.user&&AUTH.user.email)||'')}</b>. ${L('Esta cuenta aún no tiene academia.','This account has no academy yet.')}</p>
+<label>${L('Nombre de la academia','Academy name')}<input id="sc-f-sch" value="${esc(SU.form.sch||'')}" autocomplete="organization" placeholder="${L('Ej. Alicante Jiu-Jitsu','e.g. Alicante Jiu-Jitsu')}"></label>
+<label>${L('Ciudad','City')}<input id="sc-f-city" value="${esc(SU.form.city||'')}" autocomplete="address-level2"></label>
+${SU.err?`<p class="sc-err" role="alert">${esc(SU.err)}</p>`:''}
+<button class="sc-btn pri big" data-sc="cl-create"${SU.busy?' disabled':''}>${SU.busy?L('Creando…','Creating…'):L('Crear mi academia','Create my academy')}</button>
+<button class="link" data-sc="demo">${L('Ver la escuela de ejemplo','Open the demo academy')}</button></div></div>`}
+const _scHTML59=scHTML;scHTML=function(){scLoad();if(SU.page==='cl-new'&&!(SC.authed&&SC.cur&&SC.acc[SC.cur]))return clNewPage();
+ let h=_scHTML59();if(supaOn()&&(SU.page==='login'||SU.page==='signup')&&!(SC.authed&&SC.cur&&SC.acc[SC.cur])){
+  h=h.replace(/<p class="sc-hint">[^]*?<\/p>/,'').replace(/<label class="sc-chk">[^]*?<\/label>/,'').replace(/value="prueba123"/,'value=""').replace(/<p class="sc-fine">[^]*?<\/p>/,`<p class="sc-fine">${L('Tu cuenta y tu academia se guardan en la nube (servidores en la UE).','Your account and academy are stored in the cloud (EU servers).')}</p>`)}
+ return h};
+function clAfterAuth(){return clOpenStaff().then(ok=>{if(ok)return;SC.on=true;SC.authed=false;SU.page='cl-new';SU.busy=false;scSave();render()})}
+const _scAct59=scAct;scAct=function(a,v,el){
+ if(!supaOn())return _scAct59(a,v,el);
+ if((a==='go-login'||a==='go-signup')&&uid()){SU.err='';SU.wait=true;render();clAfterAuth();return}
+ if(a==='login-go'){const mail=scVal('sc-f-mail').toLowerCase(),pass=scVal('sc-f-pass');if(!mail||!pass){SU.err=L('Escribe email y contraseña.','Enter email and password.');render();return}
+  SU.err='';SU.busy=true;render();sb('/auth/v1/token?grant_type=password',{method:'POST',body:{email:mail,password:pass},auth:false}).then(j=>{setSession(j);return clAfterAuth()})
+  .catch(e=>{SU.busy=false;SU.err=e.status===400?(/confirm/i.test(e.message||'')?L('Confirma primero tu email (revisa tu correo y el spam).','Confirm your email first (check inbox and spam).'):L('Email o contraseña incorrectos.','Wrong email or password.')):String(e.message||e);render()});return}
+ if(a==='signup-go'){const sch=scVal('sc-f-sch'),city=scVal('sc-f-city'),name=scVal('sc-f-name'),mail=scVal('sc-f-mail').toLowerCase(),pass=scVal('sc-f-pass');
+  SU.form={sch,city,name,mail};if(!sch||!mail||pass.length<8){SU.err=L('Rellena el nombre de la academia, tu email y una contraseña de 8 caracteres o más.','Fill in academy name, your email and a password of 8+ characters.');render();return}
+  SU.err='';SU.busy=true;render();const back=location.href.split('#')[0]+'#escuelas';
+  sb(`/auth/v1/signup?redirect_to=${encodeURIComponent(back)}`,{method:'POST',body:{email:mail,password:pass,data:{full_name:name}},auth:false}).then(j=>{SU.busy=false;
+   if(j&&j.access_token){setSession(j);return clCreateAcademy(sch,city).then(ok=>{if(!ok){SU.err=L('No se pudo abrir la academia.','Could not open the academy.');render()}})}
+   SU.page='login';SU.form.mail=mail;SU.err='';scFlash(L('Te hemos enviado un email para confirmar tu cuenta. Ábrelo y después entra aquí con tu email y contraseña.','We emailed you to confirm your account. Open it, then sign in here with your email and password.'));render()})
+  .catch(e=>{SU.busy=false;SU.err=/registered|exists/i.test(e.message||'')?L('Ese email ya tiene cuenta: pulsa «Entrar».','That email already has an account: tap «Sign in».'):(e.status===429?L('Demasiados intentos. Espera unos minutos.','Too many attempts. Wait a few minutes.'):String(e.message||e));render()});return}
+ if(a==='cl-create'){const sch=scVal('sc-f-sch'),city=scVal('sc-f-city');SU.form=Object.assign(SU.form||{},{sch,city});if(!sch){SU.err=L('Escribe el nombre de tu academia.','Enter your academy name.');render();return}
+  SU.err='';SU.busy=true;render();clCreateAcademy(sch,city).then(ok=>{SU.busy=false;if(!ok){SU.err=L('No se pudo crear la academia. Prueba otra vez.','Could not create the academy. Try again.');render()}}).catch(e=>{SU.busy=false;SU.err=String(e.message||e);render()});return}
+ if(a==='cl-out'){authSave(null);SC.on=false;SU.page=null;scSave();COVER=true;render();return}
+ return _scAct59(a,v,el)};
+
+/* ================= v60 · Alta directa (sin email) y vínculo con la academia por email y teléfono ================= */
+/* El email de confirmación de Supabase llevaba a localhost: ahora la cuenta se crea ya confirmada
+   con la función signup_account y se entra en el acto con email y contraseña. Al crear la cuenta se
+   pregunta si entrena en una academia; con el código se envía la solicitud, y la academia la vincula
+   sola si el email o el teléfono coinciden con la ficha del alumno. */
+ACC.mode=ACC.mode||'signup';ACC.su=ACC.su||{name:'',tel:'',code:'',ac:null,share:false};
+function telNorm(t){const d=String(t||'').replace(/\D/g,'');return d.length>=9?d.slice(-9):''}
+function mailNorm(m){return String(m||'').trim().toLowerCase()}
+function suErr(e){const m=String(e&&e.message||'');
+ if(/email_registrado/.test(m))return L('Ese email ya tiene cuenta. Pulsa «Ya tengo cuenta» para entrar.','That email already has an account. Tap «I already have an account».');
+ if(/codigo_no_valido/.test(m))return L('Ese código de academia no existe. Revísalo con tu profe.','That academy code does not exist. Check it with your coach.');
+ if(/telefono_no_valido/.test(m))return L('Revisa el teléfono: necesita al menos 9 cifras.','Check the phone: it needs at least 9 digits.');
+ if(/contrasena_corta/.test(m))return L('La contraseña necesita 8 caracteres o más.','The password needs 8+ characters.');
+ if(/email_no_valido/.test(m))return L('Escribe un email válido.','Enter a valid email.');
+ if(/demasiadas_altas/.test(m))return L('Hay muchas altas ahora mismo. Espera unos minutos.','Too many sign-ups right now. Wait a few minutes.');
+ return accErr(e)}
+function suPage(){const s=ACC.su,b=ACC.busy;
+ if(ACC.mode==='login')return `<h1 class="display sm">${L('Entra en tu cuenta','Sign in')}</h1>
+<label class="fld"><span>Email</span><input id="acc-email" type="email" inputmode="email" autocomplete="email" value="${esc(ACC.email)}" placeholder="tu@email.com"></label>
+<label class="fld"><span>${L('Contraseña','Password')}</span><input id="acc-pw" type="password" autocomplete="current-password" placeholder="••••••••"></label>
+<button class="cta" data-act="acc-pw"${b?' disabled':''}>${b?L('Entrando…','Signing in…'):L('Entrar','Sign in')}</button>
+<p class="su60-sw"><button class="link" data-act="acc-mode" data-v="signup">${L('¿No tienes cuenta? Crea una','No account? Create one')}</button></p>`;
+ return `<h1 class="display sm">${L('Crea tu cuenta','Create your account')}</h1><p class="pr-s">${L('Sin códigos ni correos de confirmación: entras al momento.','No codes or confirmation emails: you are in straight away.')}</p>
+<label class="fld"><span>${L('Nombre y apellidos','Full name')}</span><input id="acc-su-name" data-su="name" autocomplete="name" value="${esc(s.name)}"></label>
+<label class="fld"><span>Email</span><input id="acc-email" type="email" inputmode="email" autocomplete="email" value="${esc(ACC.email)}" placeholder="tu@email.com"></label>
+<label class="fld"><span>${L('Teléfono','Phone')}</span><input id="acc-su-tel" data-su="tel" type="tel" inputmode="tel" autocomplete="tel" value="${esc(s.tel)}" placeholder="600 000 000"></label>
+<label class="fld"><span>${L('Contraseña · 8 caracteres o más','Password · 8+ characters')}</span><input id="acc-su-pw" type="password" autocomplete="new-password" placeholder="••••••••"></label>
+<div class="fld"><span>${L('¿Entrenas en una academia que usa OSSLAB?','Do you train at an academy that uses OSSLAB?')}</span><div class="seg3 two" role="group"><button data-act="acc-su-ac" data-v="1" aria-pressed="${s.ac===true}">${L('Sí','Yes')}</button><button data-act="acc-su-ac" data-v="0" aria-pressed="${s.ac===false}">${L('No','No')}</button></div></div>
+${s.ac?`<label class="fld"><span>${L('Código de tu academia','Your academy code')}</span><input id="acc-su-code" data-su="code" autocapitalize="characters" value="${esc(s.code)}" placeholder="OSS-XXXX"></label>
+<p class="su60-h">${L('Pídeselo a tu profe. Tu academia te reconoce por tu email y tu teléfono y te vincula a tu ficha.','Ask your coach. Your academy recognises you by your email and phone and links you to your record.')}</p>
+<label class="tog upcons"><input type="checkbox" id="acc-su-share" ${s.share?'checked':''}><span>${L('Compartir mi progreso con mi profesor (puedes cambiarlo cuando quieras).','Share my progress with my coach (you can change it any time).')}</span></label>`:''}
+<label class="tog upcons"><input type="checkbox" id="acc-cons" ${ACC.cons?'checked':''}><span>${L('Acepto la <a href="privacy.html" target="_blank" rel="noopener">política de privacidad</a> y consiento expresamente que se guarden en mi cuenta mis datos de entrenamiento, incluidas las molestias o lesiones que registre (datos de salud).','I accept the <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a> and explicitly consent to my training data, including any niggles or injuries I log (health data), being stored in my account.')}</span></label>
+<button class="cta" data-act="acc-signup"${b?' disabled':''}>${b?L('Creando tu cuenta…','Creating your account…'):L('Crear cuenta','Create account')}</button>
+<p class="su60-sw"><button class="link" data-act="acc-mode" data-v="login">${L('Ya tengo cuenta','I already have an account')}</button></p>`}
+const _acctPage60=acctPage;acctPage=function(){if(!(supaOn()&&ACC.step==='email'))return _acctPage60();
+ const back=`<button class="link tback" data-act="acc-close">${ic('ArrowLeft')} ${S.acctFromOb?L('Ahora no','Not now'):L('Volver','Back')}</button>`;
+ return `<div class="pad acct su60">${back}<div class="acchd">${osslabLogo(26)}</div>${ACC.err?`<p class="note" role="alert">${esc(ACC.err)}</p>`:''}${ACC.msg?`<p class="note ok" role="status">${esc(ACC.msg)}</p>`:''}${suPage()}</div>`};
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.su)ACC.su[t.dataset.su]=t.value});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='acc-su-share')ACC.su.share=t.checked});
+/* Tras crear la cuenta: si dio código, envía la solicitud a la academia (con su email y teléfono) */
+function suJoin(code,name,share){return clLookup(code).then(a=>{if(!a||!sendJoin(a.code,name,share))return;const k=myLink(),local=k.rid;
+ return sbA('/rest/v1/rpc/request_join',{method:'POST',body:{p_code:a.code,p_name:name,p_share:!!share}}).then(rid=>{k.rid=rid;const d=linkAcad();if(d&&d.joinReq){const q=d.joinReq.find(x=>x.id===local);if(q)q.id=rid}scSave();save()})}).catch(e=>console.warn('[osslab] solicitud tras alta',e))}
+const _act60=act26;act26=function(t,act,v){
+ if(act==='acct-open'&&v)ACC.mode=v==='login'?'login':'signup';
+ if(act==='acc-mode'){ACC.mode=v==='login'?'login':'signup';ACC.err='';ACC.msg='';render();return true}
+ if(act==='acc-su-ac'){ACC.su.ac=v==='1';ACC.err='';render();if(ACC.su.ac){const i=document.getElementById('acc-su-code');if(i)i.focus()}return true}
+ if(act==='acc-pw'&&ACC.mode==='login'&&!ACC.cons)ACC.cons=true; /* entrar no pide volver a aceptar: lo aceptó al crear la cuenta */
+ if(act==='acc-signup'){const g=id=>((document.getElementById(id)||{}).value||'').trim(),s=ACC.su;
+  s.name=g('acc-su-name');s.tel=g('acc-su-tel');s.code=g('acc-su-code').toUpperCase().replace(/\s+/g,'');ACC.email=g('acc-email');const pw=(document.getElementById('acc-su-pw')||{}).value||'',em=mailNorm(ACC.email);
+  const bad=m=>{ACC.err=m;render();return true};
+  if(s.name.length<2)return bad(L('Escribe tu nombre.','Enter your name.'));
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return bad(L('Escribe un email válido.','Enter a valid email.'));
+  if(!telNorm(s.tel))return bad(L('Escribe tu teléfono (9 cifras o más). Sirve para que tu academia te reconozca.','Enter your phone (9+ digits). It lets your academy recognise you.'));
+  if(pw.length<8)return bad(L('La contraseña necesita 8 caracteres o más.','The password needs 8+ characters.'));
+  if(s.ac===null)return bad(L('Dinos si entrenas en una academia que usa OSSLAB.','Tell us if you train at an academy that uses OSSLAB.'));
+  if(s.ac&&!s.code)return bad(L('Escribe el código de tu academia, o elige «No».','Enter your academy code, or choose «No».'));
+  if(!ACC.cons)return bad(L('Acepta la política de privacidad para continuar.','Accept the privacy policy to continue.'));
+  ACC.busy=true;ACC.err='';render();
+  sb('/rest/v1/rpc/signup_account',{method:'POST',auth:false,body:{p_email:em,p_password:pw,p_name:s.name,p_phone:s.tel,p_code:s.ac?s.code:null}})
+   .then(()=>sb('/auth/v1/token?grant_type=password',{method:'POST',body:{email:em,password:pw},auth:false}))
+   .then(j=>{setSession(j);prof().name=s.name;S.myTel=s.tel;save();return s.ac?suJoin(s.code,s.name,s.share):null})
+   .then(()=>{ACC.busy=false;ACC.mode='login';return afterLogin()})
+   .catch(e=>{ACC.busy=false;ACC.err=suErr(e);render()});return true}
+ return _act60(t,act,v)};
+/* Portada: «Crear cuenta» y «Entrar» */
+const _wel60=welcomeHTML;welcomeHTML=function(){const h=_wel60();if(!(supaOn()&&!uid()))return h;
+ return h.replace(/<p class="cv49-links"><button class="link" data-act="acct-open">[^]*?<\/p>/,`<p class="cv49-links"><button class="link" data-act="acct-open" data-v="signup">${L('Crear cuenta','Create account')}</button><span>·</span><button class="link" data-act="acct-open" data-v="login">${L('Ya tengo cuenta','I have an account')}</button></p>`)};
+
+/* ---------- Academia: alta del profesor sin email de confirmación ---------- */
+const _scAct60=scAct;scAct=function(a,v,el){
+ if(supaOn()&&a==='signup-go'){const sch=scVal('sc-f-sch'),city=scVal('sc-f-city'),name=scVal('sc-f-name'),mail=mailNorm(scVal('sc-f-mail')),pass=scVal('sc-f-pass');
+  SU.form={sch,city,name,mail};if(!sch||!mail||pass.length<8){SU.err=L('Rellena el nombre de la academia, tu email y una contraseña de 8 caracteres o más.','Fill in academy name, your email and a password of 8+ characters.');render();return}
+  SU.err='';SU.busy=true;render();
+  sb('/rest/v1/rpc/signup_account',{method:'POST',auth:false,body:{p_email:mail,p_password:pass,p_name:name||sch,p_phone:null,p_code:null}})
+   .then(()=>sb('/auth/v1/token?grant_type=password',{method:'POST',body:{email:mail,password:pass},auth:false}))
+   .then(j=>{setSession(j);return clCreateAcademy(sch,city)}).then(ok=>{SU.busy=false;if(!ok){SU.err=L('No se pudo abrir la academia.','Could not open the academy.');render()}})
+   .catch(e=>{SU.busy=false;SU.err=/email_registrado/.test(e.message||'')?L('Ese email ya tiene cuenta: pulsa «Entrar».','That email already has an account: tap «Sign in».'):suErr(e);render()});return}
+ if(a==='mem-save'){const d=SC.acc[SC.cur]&&SC.acc[SC.cur].d,tel=scVal('sc-m-tel'),n0=d?d.members.length:0;const out=_scAct60(a,v,el);
+  if(d){const m=v?scMemb(d,v):(d.members.length>n0?d.members[d.members.length-1]:null);if(m){m.tel=tel;scSave();if(typeof clSchedulePush==='function')clSchedulePush()}}return out}
+ return _scAct60(a,v,el)};
+/* Ficha del alumno: teléfono */
+const _scModal60=scModal;scModal=function(){const h=_scModal60();const M=SU.modal;if(!M||M.k!=='mem')return h;const d=scD(),m=M.id?scMemb(d,M.id):null;
+ const f=`<label class="sc-fl">${L('Teléfono','Phone')}<input id="sc-m-tel" type="tel" inputmode="tel" value="${esc((m&&m.tel)||'')}"></label>`;
+ return h.replace(/(<label class="sc-fl">Email<input id="sc-m-mail"[^>]*><\/label>)/,'$1'+f)};
+/* Coincidencia por email o teléfono con un alumno sin vincular */
+function reqMatch(d,r){const free=d.members.filter(m=>!(m.link&&!m.link.left)),em=mailNorm(r.email),tl=telNorm(r.tel);
+ return free.find(m=>em&&mailNorm(m.email)===em)||free.find(m=>tl&&telNorm(m.tel)===tl)||null}
+function reqLink(d,r,m){m.link={rid:r.id,at:iso(today()),share:!!r.share,pid:r.pid||null};if(r.email&&!m.email)m.email=r.email;if(r.tel&&!m.tel)m.tel=r.tel;r.status='aceptada';r.mid=m.id;r.auto=1}
+/* Al bajar solicitudes: trae el teléfono y vincula sola si coincide email o teléfono */
+const _pull60=clPullStaff;clPullStaff=function(){const A=clStaffAcc();if(!A||!clOn())return _pull60();const id=A.cloud.id;
+ return _pull60().then(ch=>sbA(`/rest/v1/join_requests?academy_id=eq.${id}&status=eq.pendiente&select=id,phone`).then(rows=>{const d=A.d,linked=[];
+  (rows||[]).forEach(q=>{const r=(d.joinReq||[]).find(x=>x.id===q.id);if(!r||r.status!=='pendiente')return;if(q.phone&&!r.tel)r.tel=q.phone;const m=reqMatch(d,r);if(m){reqLink(d,r,m);linked.push(m.name)}});
+  if(linked.length){scSave();clSchedulePush();scFlash(L('Vinculado automáticamente: ','Linked automatically: ')+linked.join(', '));if(SC.on)scRe()}else if(rows&&rows.length)scSave();
+  return ch||linked.length>0}).catch(()=>ch))};
+/* Tarjeta de solicitudes: muestra el teléfono y propone la ficha que coincide */
+const _reqCard60=reqCard;reqCard=function(d){let h=_reqCard60(d);if(!h)return h;
+ (d.joinReq||[]).filter(r=>r.status==='pendiente').forEach(r=>{const m=reqMatch(d,r);
+  if(r.tel)h=h.replace(`${esc(r.name)}</b><small>`,`${esc(r.name)}</b><small>${esc(r.tel)} · `);
+  if(m)h=h.replace(new RegExp(`<select id="rq-${r.id}">[^]*?</select>`),blk=>blk.replace(/ selected/g,'').replace(`<option value="${m.id}"`,`<option value="${m.id}" selected`))});
+ return h};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v60css">
+.su60 .seg3.two{grid-template-columns:1fr 1fr}
+.su60-sw{text-align:center;margin:4px 0 0}
+.su60-h{margin:2px 0 4px;font-size:13px;line-height:1.45;color:rgb(185 195 214)}
+</style>
 <style id="v58css">
 .pw58{display:flex;flex-direction:column;gap:10px;margin-top:6px}
 .pw58-o{display:flex;align-items:center;gap:10px;margin:6px 0 0;font-size:12.5px;font-weight:700;color:rgb(185 195 214)}.pw58-o::before,.pw58-o::after{content:"";flex:1;height:1px;background:rgb(61 68 75)}
