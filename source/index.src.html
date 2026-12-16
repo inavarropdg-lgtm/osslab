@@ -12648,12 +12648,95 @@ function story67(id,sl,dur,aria){const n=sl.length;let i=0,t=null;
 function intro67(){if(window.__ossNoFlash)return false;let day='';try{day=localStorage.getItem('osslab-intro-day')||''}catch(e){}const td=iso(today());if(day===td)return false;
  try{localStorage.setItem('osslab-intro-day',td)}catch(e){}story67('in67',intro67Slides(),RM64()?2400:1650,L('Bienvenida','Welcome'));return true}
 
+
+/* ================= v68 · Presentación del plan en carrusel ================= */
+/* Tarjetas una al lado de otra: pasas de derecha a izquierda deslizando o con «Siguiente», a tu ritmo
+   (sin avance automático). Puntos abajo, sonido de espada en cada cambio, «Vamos» al final. */
+plan66=function(){if(!fxOn()||!S.a)return;const sl=plan66Slides(),n=sl.length;let cur=0;
+ const el=document.createElement('div');el.id='pl66';el.className='car68'+(RM64()?' rm':'');el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',L('Tu plan','Your plan'));
+ el.innerHTML=`<div class="c68-top"><span class="c68-c">1/${n}</span><button class="pl66-x">${L('Saltar','Skip')}</button></div>
+<div class="c68-tr" tabindex="0" aria-roledescription="${L('carrusel','carousel')}">${sl.map((x,i)=>`<section class="c68-card pl66-${x.k}" aria-label="${i+1}/${n}"><div class="c68-in">${x.h}</div></section>`).join('')}</div>
+<div class="c68-f"><button class="c68-prev" aria-label="${L('Anterior','Previous')}">←</button><span class="c68-dots">${sl.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</span><button class="c68-next">${L('Siguiente','Next')}</button></div>`;
+ document.body.appendChild(el);const tr=el.querySelector('.c68-tr'),cards=[...el.querySelectorAll('.c68-card')],dots=[...el.querySelectorAll('.c68-dots i')],nx=el.querySelector('.c68-next'),cc=el.querySelector('.c68-c');
+ const bye=()=>{el.classList.add('off');setTimeout(()=>el.remove(),360)};
+ const mark=i=>{if(i===cur&&cards[i].classList.contains('seen'))return;const ch=i!==cur;cur=i;cards.forEach((c,j)=>c.classList.toggle('act',j===i));cards[i].classList.add('seen');dots.forEach((d,j)=>d.className=j===i?'on':j<i?'d':'');cc.textContent=`${i+1}/${n}`;
+  nx.textContent=i===n-1?L('Vamos','Let’s go'):L('Siguiente','Next');nx.classList.toggle('last',i===n-1);if(ch)SFX.play(i===n-1?'clang':'swoosh')};
+ const go=i=>{i=Math.max(0,Math.min(n-1,i));const c=cards[i];tr.scrollTo({left:c.offsetLeft-(tr.clientWidth-c.clientWidth)/2,behavior:RM64()?'auto':'smooth'});mark(i)};
+ let tm=null;tr.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{const mid=tr.scrollLeft+tr.clientWidth/2;let best=0,bd=1e9;cards.forEach((c,j)=>{const d=Math.abs(c.offsetLeft+c.clientWidth/2-mid);if(d<bd){bd=d;best=j}});mark(best)},70)},{passive:true});
+ tr.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1)});
+ nx.onclick=()=>{if(cur>=n-1){SFX.play('ring');bye()}else go(cur+1)};el.querySelector('.c68-prev').onclick=()=>go(cur-1);el.querySelector('.pl66-x').onclick=bye;
+ el.querySelectorAll('.pl66-go').forEach(b=>b.onclick=()=>{SFX.play('ring');bye()});
+ cards[0].classList.add('act','seen');SFX.play('horn')};
+
+
+/* ================= v69 · Aviso al profe de solicitudes nuevas y aceptar en un toque ================= */
+/* Cuando el profe entra (o llegan solicitudes al sincronizar) aparece una tarjeta con el perfil del alumno:
+   nombre, cinturón, email, teléfono y si comparte su progreso. «Aceptar» lo añade a la academia solo:
+   si coincide con una ficha (email o teléfono) se vincula a ella; si no, se crea su ficha con sus datos.
+   «Más tarde» la deja en Alumnos. En el menú, Alumnos lleva un contador de solicitudes pendientes. */
+const RQ69={later:{}};
+function rqSeen(){try{return JSON.parse(localStorage.getItem('osslab-rq-seen')||'{}')}catch(e){return {}}}
+function rqMark(id){const o=rqSeen();o[id]=1;try{localStorage.setItem('osslab-rq-seen',JSON.stringify(o))}catch(e){}}
+function rqPend(d){return (d&&d.joinReq||[]).filter(r=>r.status==='pendiente')}
+function rqPopFor(d){const sn=rqSeen();return rqPend(d).find(r=>!sn[r.id]&&!RQ69.later[r.id])||null}
+function rqPopHTML(d,r){const n=rqPend(d).length,m=typeof reqMatch==='function'?reqMatch(d,r):null,ini=String(r.name||'?').split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();
+ return `<div class="rq69" role="dialog" aria-modal="true" aria-labelledby="rq69-t"><div class="rq69c">
+<p class="rq69-k">${ic('UserPlus')} ${L('Nueva solicitud','New join request')}${n>1?` · 1 ${L('de','of')} ${n}`:''}</p>
+<div class="rq69-p"><span class="rq69-av b-${esc(r.belt||'blanco')}">${esc(ini)}</span><div><h2 id="rq69-t">${esc(r.name||L('Alumno','Student'))}</h2><p>${scBelt(r.belt,r.stripes)} ${esc(LL(SC_BN[r.belt]||[r.belt||'',r.belt||'']))}${r.stripes?` · ${r.stripes} ${L('grados','stripes')}`:''}</p></div></div>
+<ul class="rq69-d">${r.email?`<li>${ic('Info')} ${esc(r.email)}</li>`:''}${r.tel?`<li>${ic('Bell')} ${esc(r.tel)}</li>`:''}<li>${ic(r.share?'ChartColumn':'Calendar')} ${r.share?L('Comparte su progreso contigo','Shares their progress with you'):L('Solo asistencia','Attendance only')}</li></ul>
+<p class="rq69-m">${m?L(`Coincide con tu alumno <b>${esc(m.name)}</b>: se vinculará a su ficha.`,`Matches your member <b>${esc(m.name)}</b>: it will be linked to that record.`):L('Se creará su ficha con estos datos. No tienes que rellenar nada.','A record will be created with these details. Nothing to fill in.')}</p>
+<button class="sc-btn pri big rq69-ok" data-sc="rq69-ok" data-v="${r.id}">${ic('Check')} ${L('Aceptar en la academia','Accept into the academy')}</button>
+<div class="rq69-a"><button class="sc-btn sm" data-sc="rq69-later" data-v="${r.id}">${L('Más tarde','Later')}</button><button class="sc-btn sm rq69-no" data-sc="rq69-no" data-v="${r.id}">${L('Rechazar','Decline')}</button></div></div></div>`}
+const _scHTML69=scHTML;scHTML=function(){let h=_scHTML69();try{const A=SC.acc[SC.cur],d=A&&A.d;if(!d||!SC.authed)return h;const n=rqPend(d).length;
+ if(n)h=h.replace(/(<button class="sc-ni[^"]*" data-sc="view" data-v="alumnos"[^>]*>[\s\S]*?)(<\/button>)/,`$1<span class="rq69-n" aria-label="${n} ${L('solicitudes','requests')}">${n}</span>$2`);
+ const r=!SU.modal&&!window.__ossNoFlash?rqPopFor(d):null;if(r){h+=rqPopHTML(d,r);if(RQ69.shown!==r.id){RQ69.shown=r.id;try{SFX.play('horn')}catch(e){}}}}catch(e){console.warn('[osslab] aviso solicitudes',e)}return h};
+const _scAct69=scAct;scAct=function(a,v,el){const d=SC.acc[SC.cur]&&SC.acc[SC.cur].d;
+ if(a==='rq69-later'){RQ69.later[v]=1;scRe();return}
+ if(a==='rq69-no'){rqMark(v);return scAct('rq-no',v,el)}
+ if(a==='rq69-ok'&&d){const r=(d.joinReq||[]).find(x=>x.id===v);if(!r)return;rqMark(v);const m=typeof reqMatch==='function'?reqMatch(d,r):null;
+  if(m){reqLink(d,r,m);delete r.auto;scSave();if(typeof clSchedulePush==='function')clSchedulePush();scFlash(L(`${r.name} vinculado a su ficha`,`${r.name} linked to their record`));scRe()}
+  else{const sel=document.getElementById('rq-'+v);if(sel)sel.value='';scAct('rq-ok',v,el);scFlash(L(`${r.name} ya es alumno de la academia`,`${r.name} is now a member`))}
+  try{SFX.play('clang')}catch(e){}return}
+ return _scAct69(a,v,el)};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v69css">.rq69{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:16px;background:rgb(4 6 9 / .7);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.rq69c{width:100%;max-width:420px;border-radius:22px;padding:20px;background:rgb(22 25 29);color:rgb(238 240 241);box-shadow:0 0 0 1.5px rgb(34 193 241),0 0 30px rgb(34 193 241 / .4),0 24px 60px rgb(0 0 0 / .55);animation:fl64slam .6s cubic-bezier(.3,1.4,.4,1) both}
+.rq69-k{display:flex;align-items:center;gap:8px;margin:0 0 14px;font:800 12px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:rgb(34 193 241)}.rq69-k svg{width:18px;height:18px}
+.rq69-p{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.rq69-av{flex:0 0 64px;height:64px;border-radius:50%;display:grid;place-items:center;font:900 24px Outfit,sans-serif;color:rgb(21 24 27);background:rgb(235 238 240);box-shadow:0 0 0 3px rgb(34 193 241),0 0 22px rgb(34 193 241 / .5);animation:fl63pop .5s .25s cubic-bezier(.2,1.6,.4,1) both}
+.rq69-av.b-azul{background:rgb(37 99 235);color:rgb(255 255 255)}.rq69-av.b-morado{background:rgb(109 40 217);color:rgb(255 255 255)}.rq69-av.b-marron{background:rgb(120 72 32);color:rgb(255 255 255)}.rq69-av.b-negro{background:rgb(20 20 20);color:rgb(255 255 255)}
+.rq69-p h2{margin:0;font:800 24px/1.1 Outfit,Montserrat,sans-serif;color:rgb(255 255 255)}.rq69-p p{margin:4px 0 0;font-size:14px;color:rgb(205 212 220);display:flex;align-items:center;gap:6px}
+.rq69-d{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.rq69-d li{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:rgb(255 255 255 / .05);font-size:14px;color:rgb(220 226 232);word-break:break-all}.rq69-d svg{width:16px;height:16px;flex:0 0 16px;color:rgb(34 193 241)}
+.rq69-m{margin:0 0 14px;font-size:13.5px;line-height:1.45;color:rgb(190 200 210)}.rq69-m b{color:rgb(255 255 255)}
+.rq69-ok{width:100%;justify-content:center}
+.rq69-a{display:flex;gap:8px;margin-top:8px}.rq69-a .sc-btn{flex:1;justify-content:center}
+.rq69-n{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:rgb(239 68 68);color:rgb(255 255 255);font:800 11.5px/20px Inter,sans-serif;text-align:center;box-shadow:0 0 10px rgb(239 68 68 / .6)}
+@media (prefers-reduced-motion:reduce){.rq69c,.rq69-av{animation:none}}
+</style>
+<style id="v68css">#pl66.car68{display:flex;flex-direction:column}
+.car68 .c68-top{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 16px 6px}
+.car68 .c68-c{font:800 13px Inter,sans-serif;letter-spacing:.08em;color:rgb(34 193 241)}
+.car68 .pl66-x{position:static}
+.car68 .c68-tr{flex:1;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:10px 9vw 16px;align-items:center;outline:none}
+.car68 .c68-tr::-webkit-scrollbar{display:none}
+.car68 .c68-card{flex:0 0 82vw;max-width:420px;scroll-snap-align:center;min-height:min(62vh,520px);display:grid;place-items:center;border-radius:24px;padding:26px 22px;background:rgb(22 25 29);text-align:center;box-shadow:0 0 0 1.5px rgb(34 193 241 / .35),0 20px 50px rgb(0 0 0 / .5);transform:scale(.9);opacity:.45;transition:transform .35s cubic-bezier(.2,1.2,.3,1),opacity .35s,box-shadow .35s}
+.car68 .c68-card.act{transform:none;opacity:1;box-shadow:0 0 0 1.5px rgb(34 193 241),0 0 30px rgb(34 193 241 / .35),0 24px 60px rgb(0 0 0 / .55)}
+.car68 .c68-in{width:100%}
+.car68 .c68-card:not(.seen) .c68-in *{animation-play-state:paused!important}
+.car68 .c68-f{display:flex;align-items:center;gap:12px;padding:6px 16px calc(18px + env(safe-area-inset-bottom))}
+.car68 .c68-prev{flex:0 0 52px;height:52px;border-radius:16px;border:1px solid rgb(255 255 255 / .16);background:rgb(255 255 255 / .06);color:rgb(220 226 232);font-size:20px;cursor:pointer}
+.car68 .c68-dots{flex:1;display:flex;justify-content:center;gap:7px}.car68 .c68-dots i{width:8px;height:8px;border-radius:99px;background:rgb(255 255 255 / .2);transition:width .3s,background .3s}.car68 .c68-dots i.d{background:rgb(34 193 241 / .5)}.car68 .c68-dots i.on{width:24px;background:rgb(34 193 241);box-shadow:0 0 10px rgb(34 193 241)}
+.car68 .c68-next{flex:0 0 auto;min-width:130px;height:52px;border:0;border-radius:16px;font:800 16px Outfit,Inter,sans-serif;color:rgb(21 24 27);background:linear-gradient(rgb(255 255 255 / .35),rgb(255 255 255 / 0)),rgb(225 230 235);box-shadow:0 0 0 2px rgb(34 193 241),0 0 20px rgb(34 193 241 / .45);cursor:pointer}
+.car68 .c68-next.last{background:rgb(34 193 241);color:rgb(4 20 30)}
+.car68 .pl66-go{display:none}.car68 .c68-card h2{margin:0 0 10px;font:900 34px/1.05 Outfit,Montserrat,sans-serif;color:rgb(255 255 255);text-shadow:0 0 26px rgb(34 193 241 / .45)}.car68 .c68-card h2.pl66-big{font-size:72px}.car68 .c68-card.act.pl66-slam .c68-in,.car68 .c68-card.act.pl66-oss .c68-in{animation:fl64slam .6s cubic-bezier(.3,1.4,.4,1) both}
+@media (min-width:600px){.car68 .c68-card{flex-basis:420px}.car68 .c68-tr{padding-left:calc(50vw - 210px);padding-right:calc(50vw - 210px)}}
+</style>
 <style id="v67css">#in67{position:fixed;inset:0;z-index:100003;background:radial-gradient(circle at 50% 35%,rgb(14 30 46),rgb(6 8 11) 72%);color:rgb(238 240 241);display:flex;flex-direction:column;transition:opacity .35s}
 #in67.off{opacity:0;pointer-events:none}
 #in67 .i67-logo{display:inline-block;filter:drop-shadow(0 0 22px rgb(34 193 241 / .7));margin-bottom:14px}#in67 .oslogo{color:rgb(255 255 255)}

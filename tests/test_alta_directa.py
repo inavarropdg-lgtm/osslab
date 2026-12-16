@@ -114,3 +114,33 @@ def test_email_repetido_y_codigo_malo(mundo):
     crear_cuenta(A, 'Otro', 'profe@osslab.test', '600111222', 'otra-12345')
     assert 'ya tiene cuenta' in A.pg.inner_text('body')
     assert not sb.mails
+
+
+def test_profe_recibe_aviso_y_acepta_en_un_toque(mundo):
+    sb, movil, aid = mundo
+    P = movil()
+    entrar(P, 'profe@osslab.test', 'profe-123')
+    P.pg.wait_for_timeout(1500)  # publica la academia
+    B = movil()
+    B.fresh()
+    crear_cuenta(B, 'Bea Ruiz', 'bea@test.local', '699888777', 'bea-12345', codigo='OSS-ELECTI', sb=sb)
+    B.pg.wait_for_timeout(1200)
+    assert len(sb.t['join_requests']) == 1
+    P.ev("(()=>{window.__ossNoFlash=0;return clPullStaff().then(()=>scRe())})()")
+    P.pg.wait_for_timeout(1500)
+    assert P.pg.locator('.rq69').count() == 1, 'Al entrar, el profe ve la solicitud nueva'
+    txt = P.pg.inner_text('.rq69')
+    assert 'Bea Ruiz' in txt and 'bea@test.local' in txt and '699888777' in txt
+    assert P.pg.locator('.rq69-n').count() == 1, 'Alumnos lleva el contador'
+    n0 = P.ev('scD().members.length')
+    P.click('[data-sc=rq69-ok]', 2500)
+    assert P.pg.locator('.rq69').count() == 0
+    assert P.ev('scD().members.length') == n0 + 1, 'Se crea su ficha sola'
+    m = P.ev("scD().members.find(m=>m.name==='Bea Ruiz')")
+    assert m['email'] == 'bea@test.local' and m['link'], 'Con sus datos y vinculada'
+    P.ev('clPushStaff(true)')
+    P.pg.wait_for_timeout(1500)
+    assert sb.t['join_requests'][0]['status'] == 'aceptada'
+    assert any(x['profile_id'] == sb.users['bea@test.local']['id'] for x in sb.t['member_pub'])
+    # «Más tarde» no vuelve a salir en esta sesión, pero la solicitud sigue en Alumnos
+    assert P.errors == [] and B.errors == []
