@@ -12699,12 +12699,57 @@ plan66=function(){if(!fxOn()||!S.a)return;const sl=plan66Slides(),n=sl.length;le
  el.querySelectorAll('.pl66-go').forEach(b=>b.onclick=()=>{SFX.play('ring');bye()});
  cards[0].classList.add('act','seen');SFX.play('horn')};
 
+
+/* ================= v69 · Aviso al profe de solicitudes nuevas y aceptar en un toque ================= */
+/* Cuando el profe entra (o llegan solicitudes al sincronizar) aparece una tarjeta con el perfil del alumno:
+   nombre, cinturón, email, teléfono y si comparte su progreso. «Aceptar» lo añade a la academia solo:
+   si coincide con una ficha (email o teléfono) se vincula a ella; si no, se crea su ficha con sus datos.
+   «Más tarde» la deja en Alumnos. En el menú, Alumnos lleva un contador de solicitudes pendientes. */
+const RQ69={later:{}};
+function rqSeen(){try{return JSON.parse(localStorage.getItem('osslab-rq-seen')||'{}')}catch(e){return {}}}
+function rqMark(id){const o=rqSeen();o[id]=1;try{localStorage.setItem('osslab-rq-seen',JSON.stringify(o))}catch(e){}}
+function rqPend(d){return (d&&d.joinReq||[]).filter(r=>r.status==='pendiente')}
+function rqPopFor(d){const sn=rqSeen();return rqPend(d).find(r=>!sn[r.id]&&!RQ69.later[r.id])||null}
+function rqPopHTML(d,r){const n=rqPend(d).length,m=typeof reqMatch==='function'?reqMatch(d,r):null,ini=String(r.name||'?').split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();
+ return `<div class="rq69" role="dialog" aria-modal="true" aria-labelledby="rq69-t"><div class="rq69c">
+<p class="rq69-k">${ic('UserPlus')} ${L('Nueva solicitud','New join request')}${n>1?` · 1 ${L('de','of')} ${n}`:''}</p>
+<div class="rq69-p"><span class="rq69-av b-${esc(r.belt||'blanco')}">${esc(ini)}</span><div><h2 id="rq69-t">${esc(r.name||L('Alumno','Student'))}</h2><p>${scBelt(r.belt,r.stripes)} ${esc(LL(SC_BN[r.belt]||[r.belt||'',r.belt||'']))}${r.stripes?` · ${r.stripes} ${L('grados','stripes')}`:''}</p></div></div>
+<ul class="rq69-d">${r.email?`<li>${ic('Info')} ${esc(r.email)}</li>`:''}${r.tel?`<li>${ic('Bell')} ${esc(r.tel)}</li>`:''}<li>${ic(r.share?'ChartColumn':'Calendar')} ${r.share?L('Comparte su progreso contigo','Shares their progress with you'):L('Solo asistencia','Attendance only')}</li></ul>
+<p class="rq69-m">${m?L(`Coincide con tu alumno <b>${esc(m.name)}</b>: se vinculará a su ficha.`,`Matches your member <b>${esc(m.name)}</b>: it will be linked to that record.`):L('Se creará su ficha con estos datos. No tienes que rellenar nada.','A record will be created with these details. Nothing to fill in.')}</p>
+<button class="sc-btn pri big rq69-ok" data-sc="rq69-ok" data-v="${r.id}">${ic('Check')} ${L('Aceptar en la academia','Accept into the academy')}</button>
+<div class="rq69-a"><button class="sc-btn sm" data-sc="rq69-later" data-v="${r.id}">${L('Más tarde','Later')}</button><button class="sc-btn sm rq69-no" data-sc="rq69-no" data-v="${r.id}">${L('Rechazar','Decline')}</button></div></div></div>`}
+const _scHTML69=scHTML;scHTML=function(){let h=_scHTML69();try{const A=SC.acc[SC.cur],d=A&&A.d;if(!d||!SC.authed)return h;const n=rqPend(d).length;
+ if(n)h=h.replace(/(<button class="sc-ni[^"]*" data-sc="view" data-v="alumnos"[^>]*>[\s\S]*?)(<\/button>)/,`$1<span class="rq69-n" aria-label="${n} ${L('solicitudes','requests')}">${n}</span>$2`);
+ const r=!SU.modal&&!window.__ossNoFlash?rqPopFor(d):null;if(r){h+=rqPopHTML(d,r);if(RQ69.shown!==r.id){RQ69.shown=r.id;try{SFX.play('horn')}catch(e){}}}}catch(e){console.warn('[osslab] aviso solicitudes',e)}return h};
+const _scAct69=scAct;scAct=function(a,v,el){const d=SC.acc[SC.cur]&&SC.acc[SC.cur].d;
+ if(a==='rq69-later'){RQ69.later[v]=1;scRe();return}
+ if(a==='rq69-no'){rqMark(v);return scAct('rq-no',v,el)}
+ if(a==='rq69-ok'&&d){const r=(d.joinReq||[]).find(x=>x.id===v);if(!r)return;rqMark(v);const m=typeof reqMatch==='function'?reqMatch(d,r):null;
+  if(m){reqLink(d,r,m);delete r.auto;scSave();if(typeof clSchedulePush==='function')clSchedulePush();scFlash(L(`${r.name} vinculado a su ficha`,`${r.name} linked to their record`));scRe()}
+  else{const sel=document.getElementById('rq-'+v);if(sel)sel.value='';scAct('rq-ok',v,el);scFlash(L(`${r.name} ya es alumno de la academia`,`${r.name} is now a member`))}
+  try{SFX.play('clang')}catch(e){}return}
+ return _scAct69(a,v,el)};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v69css">.rq69{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:16px;background:rgb(10 11 13 / .7);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.rq69c{width:100%;max-width:420px;border-radius:22px;padding:20px;background:rgb(10 11 13);color:rgb(238 240 241);box-shadow:0 0 0 1.5px rgb(34 193 241),0 0 30px rgb(34 193 241 / .4),0 24px 60px rgb(0 0 0 / .55);animation:fl64slam .6s cubic-bezier(.3,1.4,.4,1) both}
+.rq69-k{display:flex;align-items:center;gap:8px;margin:0 0 14px;font:800 12px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:rgb(34 193 241)}.rq69-k svg{width:18px;height:18px}
+.rq69-p{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.rq69-av{flex:0 0 64px;height:64px;border-radius:50%;display:grid;place-items:center;font:900 24px Outfit,sans-serif;color:rgb(10 11 13);background:rgb(236 238 239);box-shadow:0 0 0 3px rgb(34 193 241),0 0 22px rgb(34 193 241 / .5);animation:fl63pop .5s .25s cubic-bezier(.2,1.6,.4,1) both}
+.rq69-av.b-azul{background:rgb(37 99 235);color:rgb(255 255 255)}.rq69-av.b-morado{background:rgb(11 120 181);color:rgb(255 255 255)}.rq69-av.b-marron{background:rgb(120 72 32);color:rgb(255 255 255)}.rq69-av.b-negro{background:rgb(20 20 20);color:rgb(255 255 255)}
+.rq69-p h2{margin:0;font:800 24px/1.1 Outfit,Montserrat,sans-serif;color:rgb(255 255 255)}.rq69-p p{margin:4px 0 0;font-size:14px;color:rgb(210 213 215);display:flex;align-items:center;gap:6px}
+.rq69-d{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.rq69-d li{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:rgb(255 255 255 / .05);font-size:14px;color:rgb(224 226 228);word-break:break-all}.rq69-d svg{width:16px;height:16px;flex:0 0 16px;color:rgb(34 193 241)}
+.rq69-m{margin:0 0 14px;font-size:13.5px;line-height:1.45;color:rgb(196 201 204)}.rq69-m b{color:rgb(255 255 255)}
+.rq69-ok{width:100%;justify-content:center}
+.rq69-a{display:flex;gap:8px;margin-top:8px}.rq69-a .sc-btn{flex:1;justify-content:center}
+.rq69-n{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:rgb(239 68 68);color:rgb(255 255 255);font:800 11.5px/20px Inter,sans-serif;text-align:center;box-shadow:0 0 10px rgb(239 68 68 / .6)}
+@media (prefers-reduced-motion:reduce){.rq69c,.rq69-av{animation:none}}
+</style>
 <style id="v68css">#pl66.car68{display:flex;flex-direction:column}
 .car68 .c68-top{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 16px 6px}
 .car68 .c68-c{font:800 13px Inter,sans-serif;letter-spacing:.08em;color:rgb(34 193 241)}
