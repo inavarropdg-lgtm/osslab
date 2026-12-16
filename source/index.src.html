@@ -11941,7 +11941,7 @@ function clPublicClasses(d){return (d.classes||[]).map(c=>({id:c.id,name:c.name,
 function clMemberData(d,m){const from=iso(scAddD(today(),-45)),att=[],done=[];
  Object.entries(d.log||{}).forEach(([key,l])=>{if(key.split('|')[0]<from)return;if((l.att||[]).includes(m.id))att.push(key);else if(l.done)done.push(key)});
  const ev={};Object.keys(d.evals||{}).sort().slice(-2).forEach(ym=>{const e=d.evals[ym][m.id];if(e){const o={};SC_CRIT.forEach(([c])=>{if(e[c])o[c]=e[c]});if(Object.keys(o).length)ev[ym]=o}});
- const tasks=(d.tasks||[]).filter(t=>{try{return scTaskTargets(d,t).some(x=>x.id===m.id)}catch(e){return false}}).slice(-10).map(t=>({id:t.id,title:scTaskTitle(t),due:t.due||null}));
+ const tasks=(d.tasks||[]).filter(t=>{try{return scTaskTargets(d,t).some(x=>x.id===m.id)}catch(e){return false}}).slice(-10).map(t=>({id:t.id,title:scTaskTitle(t),due:t.due||null,type:t.type||null,quiz:t.quiz||null,tech:t.tech||null,url:t.url||null}));
  return {mid:m.id,name:m.name,grp:m.grp||'mix',belt:m.belt,stripes:m.stripes||0,att,done,ev,tasks}}
 function clPushStaff(force){const A=clStaffAcc();if(!A||!clOn())return Promise.resolve(false);const d=A.d,id=A.cloud.id;
  const linked=d.members.filter(m=>m.link&&m.link.pid&&!m.link.left);
@@ -12359,7 +12359,7 @@ function flOff(){return !!window.__ossNoFlash||!S.phaseApp||!S.a||S.example}
 /* Lo que el profe ha publicado para mí (nube o academia en este móvil) */
 function flCoach(){const k=myLink(),d=linkAcad();if(!k||!d||k.status!=='vinculado'||!k.mid)return null;const m=(d.members||[]).find(x=>x.id===k.mid)||{};
  let ev=m.ev||null;if(!ev&&d.evals){ev={};Object.keys(d.evals).sort().slice(-2).forEach(ym=>{const e=d.evals[ym]&&d.evals[ym][k.mid];if(e){const o={};SC_CRIT.forEach(([c])=>{if(e[c])o[c]=e[c]});if(Object.keys(o).length)ev[ym]=o}})}
- let tasks=m.tasks||null;if(!tasks&&d.tasks&&typeof scTaskTargets==='function'){tasks=d.tasks.filter(t=>{try{return scTaskTargets(d,t).some(x=>x.id===k.mid)}catch(e){return false}}).map(t=>({id:t.id,title:scTaskTitle(t),due:t.due}))}
+ let tasks=m.tasks||null;if(!tasks&&d.tasks&&typeof scTaskTargets==='function'){tasks=d.tasks.filter(t=>{try{return scTaskTargets(d,t).some(x=>x.id===k.mid)}catch(e){return false}}).map(t=>({id:t.id,title:scTaskTitle(t),due:t.due,type:t.type||null,quiz:t.quiz||null,tech:t.tech||null,url:t.url||null}))}
  return {acad:d.school&&d.school.name||'',belt:m.belt||null,stripes:m.stripes||0,ev:ev||{},tasks:tasks||[]}}
 function flFirstDay(){let f=null;const see=d=>{d=String(d||'').slice(0,10);if(d&&(!f||d<f))f=d};(S.log.ses||[]).forEach(x=>see(x.date));try{matRaw().forEach(x=>see(x.date))}catch(e){}Object.keys(S.ex||{}).forEach(see);return f}
 function flFacts(){const g=gameState()||{},bs=g.cw!=null?badgeState(g).filter(b=>b.done).map(b=>b.k):[],c=typeof strCalc==='function'?strCalc():null,co=flCoach(),k=myLink();
@@ -12368,8 +12368,8 @@ function flFacts(){const g=gameState()||{},bs=g.cw!=null?badgeState(g).filter(b=
  return {lvl:g.lvl||1,bs,run:c?c.run:0,wk:c&&c.cur.k==='ok'?strMon(0):null,g:c?c.cur.g:2,att,link:k?k.status:null,acad:co?co.acad:'',
   belt:co&&co.belt?co.belt+'|'+co.stripes:null,ev:co?co.ev:{},tasks:co?co.tasks.map(t=>t.id):[],taskL:co?co.tasks:[],mo:FL_MONTHS.filter(m=>days>=m*30).pop()||0}}
 function flPush(e){const st=flS();e.id=e.k+':'+(e.key||'')+':'+Date.now().toString(36);e.at=iso(today());if(st.q.some(x=>x.k===e.k&&x.key===e.key))return;st.q.push(e)}
-function flDetect(){if(flOff())return;const st=flS();let F;try{F=flFacts()}catch(e){return}const b=st.b;
- if(!b){st.b=JSON.parse(JSON.stringify(F));save();return}
+function flDetect(){if(flOff())return;const st=flS();let F;try{F=flFacts()}catch(e){return}let b=st.b;
+ if(!b){const B0=JSON.parse(JSON.stringify(F));B0.ev={};B0.tasks=(F.taskL||[]).filter(t=>t.due&&t.due<iso(today())).map(t=>t.id);B0.link=null;st.b=B0;b=B0}
  if(F.lvl>b.lvl)flPush({k:'lvl',key:F.lvl,n:F.lvl});
  F.bs.filter(x=>!b.bs.includes(x)).forEach(x=>flPush({k:'badge',key:x}));
  if(F.run>b.run){const m=FL_STREAK.filter(x=>x<=F.run&&x>b.run).pop();if(m)flPush({k:'streak',key:m,n:m,g:F.g})}
@@ -12699,12 +12699,69 @@ const _scAct69=scAct;scAct=function(a,v,el){const d=SC.acc[SC.cur]&&SC.acc[SC.cu
   try{SFX.play('clang')}catch(e){}return}
  return _scAct69(a,v,el)};
 
+
+/* ================= v70 · Tareas de tu profe en la app del alumno ================= */
+/* En Hoy aparece «Tareas de tu profe» con lo que te ha mandado: test de Tatami IQ, vídeo de técnica o
+   enlace, con su fecha. Cada tarea tiene su botón para hacerla y «Hecha». Al terminar el test de la tarea
+   se marca sola. Lo hecho llega al profe (tabla task_claims) y lo ve en su panel. */
+function tkS(){if(!S.tk||typeof S.tk!=='object')S.tk={};return S.tk}
+function tkList(){const co=flCoach();return co?(co.tasks||[]):[]}
+function tkDone(id){return !!tkS()[id]}
+function tkDueTxt(t){if(!t.due)return '';const d=Math.round((fromIso(t.due)-fromIso(iso(today())))/864e5),f=fromIso(t.due);const dm=f.getDate()+'/'+(f.getMonth()+1);
+ return d<0?L(`venció el ${dm}`,`was due ${dm}`):d===0?L('para hoy','due today'):d===1?L('para mañana','due tomorrow'):L(`para el ${dm} · quedan ${d} días`,`due ${dm} · ${d} days left`)}
+function tkIc(t){return t.type==='test'?'Brain':t.type==='vtec'?'Play':t.url?'ExternalLink':'ClipboardList'}
+function tkAct(t){if(t.type==='test'&&t.quiz)return `<button class="cta lx sm tk70-go" data-act="tk-do" data-v="${esc(t.id)}">${L('Hacer el test','Take the test')}</button>`;
+ if(t.type==='vtec'&&t.tech&&techById(t.tech))return `<button class="cta lx sm tk70-go" data-act="tk-do" data-v="${esc(t.id)}">${L('Ver la técnica','See the technique')}</button>`;
+ if(t.url)return `<a class="cta lx sm tk70-go" href="${esc(t.url)}" target="_blank" rel="noopener">${L('Abrir','Open')}</a>`;return ''}
+function tkCard(){const ts=tkList();if(!ts.length)return '';const pend=ts.filter(t=>!tkDone(t.id)),done=ts.filter(t=>tkDone(t.id));
+ const row=t=>{const dn=tkDone(t.id),late=t.due&&t.due<iso(today())&&!dn;return `<li class="tk70-i${dn?' dn':''}${late?' late':''}"><span class="tk70-ic">${ic(tkIc(t))}</span><span class="tk70-b"><b>${esc(t.title||L('Tarea','Task'))}</b><small>${dn?L('Hecha','Done'):esc(tkDueTxt(t))}</small>
+<span class="tk70-a">${dn?'':tkAct(t)}<button class="tk70-ok" data-act="tk-done" data-v="${esc(t.id)}" aria-pressed="${dn}">${ic('Check')} ${dn?L('Hecha','Done'):L('Marcar hecha','Mark done')}</button></span></span></li>`};
+ return `<section class="pr-card tk70" id="tk70"><div class="tk70-h"><h3>${ic('ClipboardList')} ${L('Tareas de tu profe','Tasks from your coach')}</h3>${pend.length?`<span class="tk70-n">${pend.length}</span>`:''}</div>
+${pend.length?`<ul class="tk70-l">${pend.map(row).join('')}</ul>`:`<p class="small">${L('Todo hecho. Oss.','All done. Oss.')}</p>`}
+${done.length?`<details class="tk70-d"><summary>${L('Hechas','Done')} (${done.length})</summary><ul class="tk70-l">${done.map(row).join('')}</ul></details>`:''}</section>`}
+const _hoy70=hoyTab;hoyTab=function(){let h=_hoy70();try{const c=tkCard();if(c){const i=h.indexOf('<section');h=i<0?h+c:h.slice(0,i)+c+h.slice(i)}}catch(e){console.warn('[osslab] tareas',e)}return h};
+function tkPush(id,on){const k=myLink(),cid=k&&clIdOf(k.acc);if(!cid||!clOn()||k.status!=='vinculado')return Promise.resolve(false);
+ return (on?sbA('/rest/v1/task_claims?on_conflict=academy_id,profile_id,task_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:{academy_id:cid,profile_id:uid(),task_id:id,done_at:new Date().toISOString()}})
+  :sbA(`/rest/v1/task_claims?academy_id=eq.${cid}&profile_id=eq.${uid()}&task_id=eq.${encodeURIComponent(id)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}})).then(()=>true).catch(e=>{console.warn('[osslab] tarea',e);return false})}
+function tkMark(id,on){const s=tkS();if(on)s[id]=iso(today());else delete s[id];save();render();tkPush(id,on);if(on){try{SFX.play('ring')}catch(e){}if(typeof cmpSay==='function')cmpSay({id:'tk'+id,t:L('¡Tarea hecha!','Task done!'),b:L('Tu profe lo verá en su panel.','Your coach will see it in their panel.'),ms:3800})}}
+const _act70=act26;act26=function(t,act,v){
+ if(act==='tk-done'){tkMark(v,!tkDone(v));return true}
+ if(act==='tk-do'){const tk=tkList().find(x=>x.id===v);if(!tk)return true;
+  if(tk.type==='test'&&tk.quiz){S.tkRun=tk.id;return act26(t,'qz-start',tk.quiz)}
+  if(tk.type==='vtec'&&tk.tech){return act26(t,'tec-open',tk.tech)}return true}
+ return _act70(t,act,v)};
+/* Al terminar el test de la tarea, se marca sola */
+const _render70=render;render=function(){_render70();try{if(S.tkRun&&S.qzRun&&S.qzRun.end){const id=S.tkRun;S.tkRun=null;if(!tkDone(id))setTimeout(()=>tkMark(id,true),50)}else if(S.tkRun&&!S.qzRun)S.tkRun=null}catch(e){}};
+/* El avatar no recuerda tareas ya hechas */
+const _flCoach70=flCoach;flCoach=function(){const c=_flCoach70();if(c&&c.tasks)c.tasksAll=c.tasks;return c};
+const _cmpPending70=cmpPending;cmpPending=function(){const f=flCoach;flCoach=function(){const c=f();if(c&&c.tasks)c.tasks=c.tasks.filter(t=>!tkDone(t.id));return c};try{_cmpPending70()}finally{flCoach=f}};
+/* El profe recibe lo hecho */
+const _pull70=clPullStaff;clPullStaff=function(){const A=clStaffAcc();if(!A||!clOn())return _pull70();const id=A.cloud.id;
+ return _pull70().then(ch=>sbA(`/rest/v1/task_claims?academy_id=eq.${id}&select=profile_id,task_id,done_at`).then(rows=>{const d=A.d;let n=0;
+  (rows||[]).forEach(r=>{const m=d.members.find(x=>x.link&&x.link.pid===r.profile_id);const t=(d.tasks||[]).find(x=>x.id===r.task_id);if(!m||!t)return;t.done=t.done||{};if(!t.done[m.id]){t.done[m.id]=String(r.done_at).slice(0,10);n++}});
+  if(n){scSave();if(SC.on)scRe()}return ch||n>0}).catch(()=>ch))};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v70css">#app .tk70{margin:12px 0}
+#app .tk70-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}#app .tk70-h h3{flex:1;margin:0;display:flex;align-items:center;gap:8px;font-size:17px}#app .tk70-h h3 svg{width:20px;height:20px}
+#app .tk70-n{min-width:24px;height:24px;padding:0 7px;border-radius:99px;background:rgb(239 68 68);color:rgb(255 255 255);font:800 12.5px/24px Inter,sans-serif;text-align:center;box-shadow:0 0 10px rgb(239 68 68 / .55)}
+#app .tk70-l{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#app .tk70-i{display:flex;gap:12px;padding:12px;border-radius:14px;background:rgb(0 0 0 / .06);box-shadow:inset 3px 0 0 rgb(34 193 241)}
+#app .tk70-i.late{box-shadow:inset 3px 0 0 rgb(239 68 68)}#app .tk70-i.dn{opacity:.65;box-shadow:inset 3px 0 0 rgb(34 197 94)}
+#app .tk70-ic{flex:0 0 38px;height:38px;border-radius:11px;display:grid;place-items:center;background:rgb(34 193 241 / .16);color:rgb(14 116 144)}#app .tk70-ic svg{width:20px;height:20px}
+#app .tk70-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}#app .tk70-b b{font-size:15px;line-height:1.3}#app .tk70-b small{font-size:12.5px;opacity:.8}
+#app .tk70-i.late .tk70-b small{color:rgb(220 38 38);opacity:1;font-weight:700}
+#app .tk70-a{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#app .tk70-go{margin:0;height:38px;min-height:38px;padding:0 14px;font-size:14px;width:auto;display:inline-flex;align-items:center;text-decoration:none}
+#app .tk70-ok{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:12px;border:1px solid rgb(0 0 0 / .18);background:transparent;font:700 13.5px Inter,sans-serif;color:inherit;cursor:pointer}#app .tk70-ok svg{width:16px;height:16px}
+#app .tk70-ok[aria-pressed=true]{background:rgb(34 197 94);border-color:rgb(34 197 94);color:rgb(255 255 255)}
+#app .tk70-d{margin-top:10px}#app .tk70-d summary{cursor:pointer;font-weight:700;font-size:14px;padding:6px 0}
+</style>
 <style id="v69css">.rq69{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:16px;background:rgb(4 6 9 / .7);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 .rq69c{width:100%;max-width:420px;border-radius:22px;padding:20px;background:rgb(22 25 29);color:rgb(238 240 241);box-shadow:0 0 0 1.5px rgb(34 193 241),0 0 30px rgb(34 193 241 / .4),0 24px 60px rgb(0 0 0 / .55);animation:fl64slam .6s cubic-bezier(.3,1.4,.4,1) both}
 .rq69-k{display:flex;align-items:center;gap:8px;margin:0 0 14px;font:800 12px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:rgb(34 193 241)}.rq69-k svg{width:18px;height:18px}

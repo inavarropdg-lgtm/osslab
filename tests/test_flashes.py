@@ -38,7 +38,8 @@ def test_profe_evalua_da_grado_y_manda_tarea(app):
     app.onboarding()
     _vinculo(app, "{mid:'m1',name:'Ana',grp:'blanco',belt:'blanco',stripes:1,att:[],done:[],ev:{},tasks:[]}")
     app.ev(ON)
-    assert app.ev('S.fl.q.length') == 0
+    assert app.ev('S.fl.q.map(x=>x.k)') == ['link'], 'Lo del profe sí se anuncia aunque sea la primera vez'
+    app.ev("(()=>{S.fl.q=[];S.flOpen=false;save()})()")
     ev = "{tec:4,dis:5,res:5,act:4,fis:3,con:4,mej:5}"
     _vinculo(app, "{mid:'m1',name:'Ana',grp:'blanco',belt:'blanco',stripes:2,att:[],done:[],"
                   f"ev:{{[ymK(today())]:{ev}}},tasks:[{{id:'t9',title:'Vídeo: escape de montada',due:iso(addD(today(),5))}}]}}")
