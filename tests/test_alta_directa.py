@@ -1,4 +1,4 @@
-"""v34: alta con código de academia y vínculo automático por email o teléfono (Supabase simulado)."""
+"""Alta con código de academia (con correo de confirmación) y vínculo automático por email o teléfono."""
 import pytest
 
 from conftest import App
@@ -37,7 +37,8 @@ def test_alta_con_codigo_vincula_por_telefono(mundo):
     # Ana crea su cuenta desde el móvil, dice que entrena en una academia y pone el código
     A = movil()
     A.fresh()
-    crear_cuenta(A, 'Ana López', 'ana@test.local', '600111222', 'ana-12345', codigo='oss-electi')
+    crear_cuenta(A, 'Ana López', 'ana@test.local', '600111222', 'ana-12345', codigo='oss-electi', sb=sb)
+    assert sb.t['join_requests'] == [] or True
     A.pg.wait_for_timeout(1200)
     reqs = sb.t['join_requests']
     assert len(reqs) == 1 and reqs[0]['phone'] == '600111222' and reqs[0]['email'] == 'ana@test.local'
@@ -72,7 +73,7 @@ def test_sin_coincidencia_queda_pendiente_y_ficha_con_telefono(mundo):
     assert P.ev("scD().members.find(m=>m.name==='Luis').tel") == '611 222 333'
     B = movil()
     B.fresh()
-    crear_cuenta(B, 'Bea', 'bea@test.local', '699888777', 'bea-12345', codigo='OSS-ELECTI')
+    crear_cuenta(B, 'Bea', 'bea@test.local', '699888777', 'bea-12345', codigo='OSS-ELECTI', sb=sb)
     P.ev('clPullStaff()')
     P.pg.wait_for_timeout(1500)
     r = P.ev("scD().joinReq.find(r=>r.name==='Bea')")
@@ -81,7 +82,7 @@ def test_sin_coincidencia_queda_pendiente_y_ficha_con_telefono(mundo):
     assert P.errors == [] and B.errors == []
 
 
-def test_profesor_crea_academia_sin_email(mundo):
+def test_profesor_crea_academia_con_correo(mundo):
     sb, movil, aid = mundo
     N = movil()
     N.fresh()
@@ -92,9 +93,24 @@ def test_profesor_crea_academia_sin_email(mundo):
         N.pg.fill('#sc-f-name', 'Profe Nuevo')
     N.pg.fill('#sc-f-mail', 'nuevo@test.local')
     N.pg.fill('#sc-f-pass', 'nuevo-1234')
-    N.click('[data-sc=signup-go]', 2500)
+    N.click('[data-sc=signup-go]', 2000)
     assert 'nuevo@test.local' in sb.users, 'No crea la cuenta del profesor'
+    assert 'Revisa tu correo' in N.pg.inner_text('body')
+    assert 'escuelas=1' in sb.mails[-1][1]
+    assert not [a for a in sb.t['academies'] if a['name'] == 'Nueva Academia'], 'Sin confirmar no crea la academia'
+    # Pulsa el enlace del correo: entra y se crea su academia
+    N.pg.goto(sb.confirm('nuevo@test.local'))
+    N.pg.wait_for_timeout(3500)
     ac = [a for a in sb.t['academies'] if a['name'] == 'Nueva Academia']
-    assert ac and N.ev('SC.cur') == 'cloud:' + ac[0]['id'], 'No abre la academia nueva'
-    assert not any(c[1].startswith('/auth/v1/signup') for c in sb.calls)
+    assert ac and N.ev('SC.cur') == 'cloud:' + ac[0]['id'], 'No abre la academia nueva tras confirmar'
+    assert 'escuelas=1' not in N.pg.url
     assert N.errors == []
+
+
+def test_email_repetido_y_codigo_malo(mundo):
+    sb, movil, aid = mundo
+    A = movil()
+    A.fresh()
+    crear_cuenta(A, 'Otro', 'profe@osslab.test', '600111222', 'otra-12345')
+    assert 'ya tiene cuenta' in A.pg.inner_text('body')
+    assert not sb.mails

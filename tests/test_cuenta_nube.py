@@ -1,14 +1,15 @@
 """Cuenta y guardado en la nube (Supabase simulado).
 
-v34: la cuenta se crea con nombre, email, teléfono y contraseña, ya confirmada (sin email),
-y se entra al momento. Después se piden los datos del perfil y se sube el estado.
+v35: la cuenta se crea con nombre, email, teléfono y contraseña; Supabase envía un enlace de
+confirmación («Revisa tu correo») y al pulsarlo se vuelve a la app ya dentro. Después se piden
+los datos del perfil y se sube el estado.
 """
 import json
 
 from fake_supabase import FakeSupabase
 
 
-def crear_cuenta(app, nombre, email, tel, pw, codigo=None):
+def crear_cuenta(app, nombre, email, tel, pw, codigo=None, sb=None):
     pg = app.pg
     app.click('[data-act=acct-open][data-v=signup]', 500)
     pg.fill('#acc-su-name', nombre)
@@ -28,21 +29,41 @@ def crear_cuenta(app, nombre, email, tel, pw, codigo=None):
         pg.fill('#acc-su-pw', pw)
     pg.check('#acc-cons')
     app.click('[data-act=acc-signup]', 2000)
+    if sb is not None:  # abre el correo y pulsa el enlace
+        assert pg.locator('.chk61').count() == 1, 'Debería decir «Revisa tu correo»'
+        pg.goto(sb.confirm(email.strip().lower()))
+        pg.wait_for_timeout(2500)
 
 
-def test_crear_cuenta_y_guardar(cloud_app):
+def test_crear_cuenta_con_correo_de_confirmacion(cloud_app):
     app, pg = cloud_app, cloud_app.pg
     sb = FakeSupabase()
     sb.attach(pg)
     app.fresh()
     crear_cuenta(app, 'Ignacio Navarro', 'Ignacio@Test.local', '600 123 456', 'clave-1234')
     us = sb.users.get('ignacio@test.local')
-    assert us, 'No crea la cuenta'
-    assert not any(c[1].startswith('/auth/v1/otp') or c[1].startswith('/auth/v1/signup') for c in sb.calls), 'No debe enviar emails'
+    assert us and not us['confirmed'], 'Debe crear la cuenta sin confirmar'
+    assert sb.mails and sb.mails[-1][0] == 'ignacio@test.local', 'No pide el correo de confirmación'
+    assert sb.mails[-1][1].startswith(app.url.split('#')[0].split('?')[0]), 'El enlace debe volver a la app'
+    body = pg.inner_text('body')
+    assert 'Revisa tu correo' in body and 'ignacio@test.local' in body
+    assert app.ev('uid()') in (None, ''), 'Sin confirmar no debe entrar'
     pr = next(p for p in sb.t['profiles'] if p['id'] == us['id'])
     assert pr['phone'] == '600123456'
-    # Ya ha entrado: pide «Tus datos» con el nombre puesto
-    assert app.ev('uid()') == us['id'], 'Tras crear la cuenta debe quedar dentro'
+    # Reenviar el correo
+    n = len(sb.mails)
+    app.click('[data-act=acc-resend61]', 600)
+    assert len(sb.mails) == n + 1 and 'reenviado' in pg.inner_text('body')
+    # Intenta entrar sin confirmar: mensaje claro
+    app.click('[data-act=acc-checked61]', 300)
+    pg.fill('#acc-pw', 'clave-1234')
+    app.click('[data-act=acc-pw]', 1200)
+    assert 'no has confirmado' in pg.inner_text('body')
+    # Pulsa el enlace del correo: vuelve a la app ya dentro
+    pg.goto(sb.confirm('ignacio@test.local'))
+    pg.wait_for_timeout(2500)
+    assert app.ev('uid()') == us['id'], 'Al pulsar el enlace debe quedar dentro'
+    assert '#access_token' not in pg.url
     assert pg.locator('[data-af="name"]').count() == 1, 'Debería pedir tus datos'
     assert pg.input_value('[data-af="name"]') == 'Ignacio Navarro'
     pg.fill('[data-af="birth"]', '1985')
