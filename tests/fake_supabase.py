@@ -13,7 +13,7 @@ from urllib.parse import urlparse, parse_qsl, unquote
 PK = {
     'profiles': ['id'], 'app_state': ['user_id'], 'academy_state': ['academy_id'],
     'academy_pub': ['academy_id'], 'member_pub': ['academy_id', 'profile_id'],
-    'att_claims': ['academy_id', 'profile_id', 'key'], 'join_requests': ['id'], 'feedback': ['id'],
+    'att_claims': ['academy_id', 'profile_id', 'key'], 'task_claims': ['academy_id', 'profile_id', 'task_id'], 'join_requests': ['id'], 'feedback': ['id'],
 }
 
 
@@ -64,7 +64,7 @@ class FakeSupabase:
             return self.is_staff(uid, row['academy_id'])
         if table == 'academy_pub':
             return uid is not None
-        if table in ('member_pub', 'att_claims', 'join_requests'):
+        if table in ('member_pub', 'att_claims', 'join_requests', 'task_claims'):
             return row['profile_id'] == uid or self.is_staff(uid, row['academy_id'])
         if table == 'academy_staff':
             return row['user_id'] == uid
@@ -78,6 +78,9 @@ class FakeSupabase:
         if table in ('academy_state', 'academy_pub', 'member_pub'):
             return self.is_staff(uid, row.get('academy_id'))
         if table == 'att_claims':
+            return row.get('profile_id') == uid and any(
+                m['academy_id'] == row.get('academy_id') and m['profile_id'] == uid for m in self.t['member_pub'])
+        if table == 'task_claims':
             return row.get('profile_id') == uid and any(
                 m['academy_id'] == row.get('academy_id') and m['profile_id'] == uid for m in self.t['member_pub'])
         if table == 'join_requests':
@@ -262,5 +265,8 @@ class FakeSupabase:
                 if not self.can_write(table, r, uid):
                     return err(403, 'rls')
                 r.update(body)
+            return send(None, 204)
+        if req.method == 'DELETE':
+            self.t[table] = [r for r in self.t[table] if not (match(r) and self.can_write(table, r, uid))]
             return send(None, 204)
         return err(405, 'método')

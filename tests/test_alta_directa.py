@@ -144,3 +144,50 @@ def test_profe_recibe_aviso_y_acepta_en_un_toque(mundo):
     assert any(x['profile_id'] == sb.users['bea@test.local']['id'] for x in sb.t['member_pub'])
     # «Más tarde» no vuelve a salir en esta sesión, pero la solicitud sigue en Alumnos
     assert P.errors == [] and B.errors == []
+
+
+def test_tarea_y_evaluacion_llegan_al_alumno(mundo):
+    sb, movil, aid = mundo
+    P = movil()
+    entrar(P, 'profe@osslab.test', 'profe-123')
+    P.pg.wait_for_timeout(1500)
+    A = movil()
+    A.fresh()
+    crear_cuenta(A, 'Ana Gil', 'ana@test.local', '611000111', 'ana-12345', codigo='OSS-ELECTI', sb=sb)
+    A.pg.wait_for_timeout(1200)
+    # el profe acepta, manda una tarea a todos y evalúa a Ana
+    P.ev("(()=>{window.__ossNoFlash=0;return clPullStaff().then(()=>scRe())})()")
+    P.pg.wait_for_timeout(1500)
+    P.click('[data-sc=rq69-ok]', 1500)
+    P.ev("""(()=>{const d=scD(),m=d.members.find(x=>x.name==='Ana Gil');d.tasks=d.tasks||[];
+      d.tasks.push({id:'tk1',type:'test',quiz:'n1',title:'',tgt:{k:'all'},due:iso(addD(today(),7)),created:iso(today()),done:{}});
+      d.evals=d.evals||{};d.evals[ymK(today())]={[m.id]:{tec:4,dis:5,res:5,act:4,fis:3,con:4,mej:5,note:'privado'}};scSave();return clPushStaff(true)})()""")
+    P.pg.wait_for_timeout(1500)
+    data = sb.t['member_pub'][0]['data']
+    assert data['tasks'][0]['type'] == 'test' and data['tasks'][0]['quiz'] == 'n1'
+    # la alumna abre la app: tarjetas y zona de tareas
+    A.ev("(()=>{S.a=clone(EXAMPLE);S.example=false;S.a.anim='lobo';S.phaseApp=true;S.acctOpen=false;S.profileDone=true;COVER=false;save()})()")
+    A.ev("(()=>{window.__ossNoFlash=0;S.tipsOff=true;S.fl=null;S.flOpen=false;FLS=0;return clPullStudent().then(()=>{S.tab='hoy';render()})})()")
+    A.pg.wait_for_timeout(600)
+    kinds = A.ev('S.fl.q.map(x=>x.k)')
+    assert 'eval' in kinds and 'task' in kinds, f'Deben llegar la evaluación y la tarea: {kinds}'
+    A.ev("(()=>{S.fl.q=[];S.flOpen=false;window.__ossNoFlash=1;document.querySelectorAll('#app .fl63').forEach(e=>e.remove());render()})()")
+    A.pg.wait_for_timeout(300)
+    assert A.pg.locator('#tk70').count() == 1, 'Zona de tareas en Hoy'
+    assert 'Tatami IQ' in A.pg.inner_text('#tk70')
+    assert A.pg.locator('#tk70 .tk70-n').inner_text() == '1'
+    # hacer el test: al terminar se marca sola y llega al profe
+    A.click('[data-act=tk-do][data-v=tk1]', 400)
+    assert A.ev('!!S.qzRun')
+    A.ev("(()=>{S.qzRun.end=true;render()})()")
+    A.pg.wait_for_timeout(1200)
+    assert A.ev("!!S.tk.tk1"), 'Al terminar el test, la tarea queda hecha'
+    assert any(r['task_id'] == 'tk1' for r in sb.t['task_claims']), 'Lo hecho llega a la nube'
+    P.ev('clPullStaff()')
+    P.pg.wait_for_timeout(1500)
+    assert P.ev("Object.keys(scD().tasks.find(t=>t.id==='tk1').done).length") == 1, 'El profe ve la tarea hecha'
+    # desmarcar
+    A.ev("(()=>{S.qzRun=null;render()})()")
+    A.click('[data-act=tk-done][data-v=tk1]', 900)
+    assert not A.ev("!!S.tk.tk1") and not sb.t['task_claims']
+    assert P.errors == [] and A.errors == []
