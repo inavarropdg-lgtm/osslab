@@ -8250,7 +8250,7 @@ const _render14=render;render=function(){if(supaOn()&&S.phaseApp&&!uid()&&!S.acc
  if(S.acctOpen){document.body.className=(S.phaseApp?'phase-app':'phase-onboard');$('#app').innerHTML=acctPage();return}_render14()};
 /* ---- enlace mágico: tokens en el fragmento de la URL ---- */
 function readHashSession(){try{const h=new URLSearchParams((location.hash||'').replace(/^#/,''));if(h.get('access_token')){const j={access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:h.get('expires_in')};history.replaceState(null,'',location.pathname+location.search);return j}
- if(h.get('error_description')){ACC.err=L('El enlace ha caducado o ya se usó. Pide un código nuevo.','The link expired or was already used. Ask for a new code.');history.replaceState(null,'',location.pathname+location.search);S.acctOpen=true}}catch(e){}return null}
+ if(h.get('error_description')){ACC.err=L('El enlace ha caducado o ya se usó. Entra con tu email y contraseña, o crea la cuenta otra vez para recibir otro correo.','The link expired or was already used. Sign in with your email and password, or sign up again to get a new email.');history.replaceState(null,'',location.pathname+location.search);S.acctOpen=true}}catch(e){}return null}
 setTimeout(()=>{if(!supaOn())return;const j=readHashSession();
  if(j){authSave({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(+j.expires_in||3600)*1000,user:{}});sb('/auth/v1/user').then(u=>{AUTH.user={id:u.id,email:u.email};authSave(AUTH);S.acctOpen=true;afterLogin()}).catch(e=>{authSave(null);ACC.err=accErr(e);S.acctOpen=true;render()})}
  else if(uid())ensureFresh().then(ok=>{if(ok)pushState()});else if(ACC.err)render()},0);
@@ -12031,7 +12031,7 @@ const _act58b=act26;act26=function(t,act,v){
   if(!ACC.cons){ACC.err=L('Acepta la política de privacidad para continuar.','Accept the privacy policy to continue.');render();return true}
   if(pw.length<6){ACC.err=L('Escribe la contraseña.','Enter the password.');render();return true}
   ACC.email=em;ACC.busy=true;ACC.err='';render();
-  sb('/auth/v1/token?grant_type=password',{method:'POST',body:{email:em,password:pw},auth:false}).then(j=>{setSession(j);ACC.busy=false;return afterLogin()}).catch(e=>{ACC.busy=false;ACC.err=e.status===400?L('Email o contraseña incorrectos.','Wrong email or password.'):accErr(e);render()});return true}
+  sb('/auth/v1/token?grant_type=password',{method:'POST',body:{email:em,password:pw},auth:false}).then(j=>{setSession(j);ACC.busy=false;return afterLogin()}).catch(e=>{ACC.busy=false;ACC.err=/confirm/i.test(e.message||'')||e.code==='email_not_confirmed'?L('Aún no has confirmado tu email. Abre el correo de OSSLAB y pulsa el enlace (mira también en spam).','You have not confirmed your email yet. Open the OSSLAB email and tap the link (check spam too).'):(e.status===400?L('Email o contraseña incorrectos.','Wrong email or password.'):accErr(e));render()});return true}
  return _act58b(t,act,v)};
 
 /* ---------- Reportar un problema o una mejora ---------- */
@@ -12110,7 +12110,7 @@ function suPage(){const s=ACC.su,b=ACC.busy;
 <label class="fld"><span>${L('Contraseña','Password')}</span><input id="acc-pw" type="password" autocomplete="current-password" placeholder="••••••••"></label>
 <button class="cta" data-act="acc-pw"${b?' disabled':''}>${b?L('Entrando…','Signing in…'):L('Entrar','Sign in')}</button>
 <p class="su60-sw"><button class="link" data-act="acc-mode" data-v="signup">${L('¿No tienes cuenta? Crea una','No account? Create one')}</button></p>`;
- return `<h1 class="display sm">${L('Crea tu cuenta','Create your account')}</h1><p class="pr-s">${L('Sin códigos ni correos de confirmación: entras al momento.','No codes or confirmation emails: you are in straight away.')}</p>
+ return `<h1 class="display sm">${L('Crea tu cuenta','Create your account')}</h1><p class="pr-s">${L('Te enviaremos un email para confirmar tu cuenta. Pulsas el enlace y entras.','We will email you to confirm your account. Tap the link and you are in.')}</p>
 <label class="fld"><span>${L('Nombre y apellidos','Full name')}</span><input id="acc-su-name" data-su="name" autocomplete="name" value="${esc(s.name)}"></label>
 <label class="fld"><span>Email</span><input id="acc-email" type="email" inputmode="email" autocomplete="email" value="${esc(ACC.email)}" placeholder="tu@email.com"></label>
 <label class="fld"><span>${L('Teléfono','Phone')}</span><input id="acc-su-tel" data-su="tel" type="tel" inputmode="tel" autocomplete="tel" value="${esc(s.tel)}" placeholder="600 000 000"></label>
@@ -12189,12 +12189,100 @@ const _reqCard60=reqCard;reqCard=function(d){let h=_reqCard60(d);if(!h)return h;
   if(m)h=h.replace(new RegExp(`<select id="rq-${r.id}">[^]*?</select>`),blk=>blk.replace(/ selected/g,'').replace(`<option value="${m.id}"`,`<option value="${m.id}" selected`))});
  return h};
 
+
+/* ================= v61 · Alta con verificación por email ================= */
+/* Crear cuenta → Supabase envía un enlace de confirmación → al pulsarlo se vuelve a la app ya dentro.
+   Nombre, teléfono y código de academia viajan en los metadatos del usuario: al entrar por primera vez
+   se envía la solicitud a la academia (que vincula sola si coincide email o teléfono).
+   El profesor que da de alta su academia vuelve con ?escuelas=1 y se le crea la academia. */
+const BASE61=location.origin+location.pathname;
+/* Si el enlace se abre en la pestaña donde ya está la app, solo cambia el fragmento: entra igual */
+window.addEventListener('hashchange',()=>{if(!supaOn()||!/access_token=|error_description=/.test(location.hash))return;const j=readHashSession();
+ if(!j){render();return}
+ authSave({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(+j.expires_in||3600)*1000,user:{}});S.acctOpen=true;afterLogin()});
+function mark61(){return sb('/auth/v1/user',{method:'PUT',body:{data:{onboarded61:true}}}).catch(()=>{})}
+function meta61(){return sb('/auth/v1/user').then(u=>{if(AUTH&&u&&u.id){AUTH.user={id:u.id,email:u.email};authSave(AUTH)}return (u&&u.user_metadata)||{}}).catch(()=>({}))}
+function signupDone61(j){if(j&&j.access_token)return 'in';const u=j&&(j.user||j);if(u&&Array.isArray(u.identities)&&u.identities.length===0)return 'exists';return 'mail'}
+function mailErr61(e){const m=String(e&&e.message||'');
+ if(/already|registered|exists|email_registrado/i.test(m))return 'email_registrado';
+ if(e&&e.status===429||/rate limit/i.test(m))return 'rate';return m}
+function codeOk61(code){return sb('/rest/v1/rpc/academy_code_exists',{method:'POST',auth:false,body:{p_code:code}}).then(r=>r===true)}
+/* Primera entrada tras confirmar: nombre y solicitud a la academia */
+function applyMeta61(m){if(m.onboarded61)return Promise.resolve();
+ if(m.full_name&&!prof().name){prof().name=m.full_name;save()}
+ if(m.phone)S.myTel=m.phone;
+ const j=m.academy_code&&!(S.link&&S.link.rid)?suJoin(m.academy_code,m.full_name||prof().name||'',!!m.share):Promise.resolve();
+ return j.then(()=>{if(m.full_name||m.academy_code)return mark61()})}
+const _clAfter61=clAfterAuth;clAfterAuth=function(){return meta61().then(m=>{
+ if(m.academy_name&&!m.onboarded61){SC.on=true;S.acctOpen=false;COVER=false;SU.busy=true;render();
+  return clOpenStaff().then(ok=>ok||clCreateAcademy(m.academy_name,m.academy_city||'')).then(()=>mark61()).then(()=>{SU.busy=false;render()})
+   .catch(e=>{SU.busy=false;SU.err=String(e.message||e);render()})}
+ return _clAfter61()})};
+const _afterLogin61=afterLogin;afterLogin=function(){
+ const esc61=/[?&]escuelas=1/.test(location.search);
+ if(esc61)try{history.replaceState(null,'',location.pathname)}catch(e){}
+ return meta61().then(m=>{
+  if(esc61||(m.academy_name&&!m.onboarded61)){S.acctOpen=false;COVER=false;SC.on=true;return clAfterAuth()}
+  return applyMeta61(m).catch(e=>console.warn('[osslab] alta',e)).then(()=>_afterLogin61())})};
+/* Pantalla «Revisa tu correo» */
+const _acctPage61=acctPage;acctPage=function(){if(!(supaOn()&&ACC.step==='check'))return _acctPage61();const b=ACC.busy;
+ return `<div class="pad acct su60 chk61"><div class="acchd">${osslabLogo(26)}</div>${ACC.err?`<p class="note" role="alert">${esc(ACC.err)}</p>`:''}${ACC.msg?`<p class="note ok" role="status">${esc(ACC.msg)}</p>`:''}
+<h1 class="display sm">${L('Revisa tu correo','Check your email')}</h1>
+<p class="pr-s">${L('Te hemos enviado un enlace a','We sent a link to')} <b class="chk61-mail">${esc(ACC.sentTo||'')}</b>.</p>
+<ol class="chk61-steps"><li>${L('Abre el correo de OSSLAB (si no está, mira en spam o promociones).','Open the OSSLAB email (if it is not there, check spam or promotions).')}</li>
+<li>${L('Pulsa «Confirmar» en ese correo, mejor desde este móvil.','Tap «Confirm» in that email, ideally on this phone.')}</li>
+<li>${L('Entrarás directamente en la app'+(ACC.su&&ACC.su.ac?' y tu solicitud llegará a tu academia.':'.'),'You will go straight into the app'+(ACC.su&&ACC.su.ac?' and your request will reach your academy.':'.'))}</li></ol>
+<button class="cta" data-act="acc-checked61">${L('Ya lo he confirmado · Entrar','I have confirmed · Sign in')}</button>
+<p class="su60-sw"><button class="link" data-act="acc-resend61"${b?' disabled':''}>${b?L('Enviando…','Sending…'):L('No me llega: reenviar el correo','Not arrived: resend the email')}</button></p>
+<p class="su60-sw"><button class="link" data-act="acc-change61">${L('Me he equivocado de email','Wrong email')}</button></p></div>`};
+const _act61=act26;act26=function(t,act,v){
+ if(act==='acc-checked61'){ACC.step='email';ACC.mode='login';ACC.email=ACC.sentTo||ACC.email;ACC.err='';ACC.msg='';render();const i=document.getElementById('acc-pw');if(i)i.focus();return true}
+ if(act==='acc-change61'){ACC.step='email';ACC.mode='signup';ACC.err='';ACC.msg='';render();return true}
+ if(act==='acc-resend61'){ACC.busy=true;ACC.err='';ACC.msg='';render();
+  sb(`/auth/v1/resend?redirect_to=${encodeURIComponent(BASE61)}`,{method:'POST',auth:false,body:{type:'signup',email:ACC.sentTo}})
+   .then(()=>{ACC.busy=false;ACC.msg=L('Correo reenviado. Puede tardar un par de minutos.','Email resent. It can take a couple of minutes.');render()})
+   .catch(e=>{ACC.busy=false;ACC.err=mailErr61(e)==='rate'?L('Hemos enviado varios correos seguidos. Espera un minuto y vuelve a probar.','Several emails sent in a row. Wait a minute and try again.'):accErr(e);render()});return true}
+ if(act==='acc-signup'&&supaOn()){const g=id=>((document.getElementById(id)||{}).value||'').trim(),s=ACC.su;
+  s.name=g('acc-su-name');s.tel=g('acc-su-tel');s.code=g('acc-su-code').toUpperCase().replace(/\s+/g,'');ACC.email=g('acc-email');const pw=(document.getElementById('acc-su-pw')||{}).value||'',em=mailNorm(ACC.email);
+  const bad=m=>{ACC.err=m;render();return true};
+  if(s.name.length<2)return bad(L('Escribe tu nombre.','Enter your name.'));
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return bad(L('Escribe un email válido.','Enter a valid email.'));
+  if(!telNorm(s.tel))return bad(L('Escribe tu teléfono (9 cifras o más). Sirve para que tu academia te reconozca.','Enter your phone (9+ digits). It lets your academy recognise you.'));
+  if(pw.length<8)return bad(L('La contraseña necesita 8 caracteres o más.','The password needs 8+ characters.'));
+  if(s.ac===null)return bad(L('Dinos si entrenas en una academia que usa OSSLAB.','Tell us if you train at an academy that uses OSSLAB.'));
+  if(s.ac&&!s.code)return bad(L('Escribe el código de tu academia, o elige «No».','Enter your academy code, or choose «No».'));
+  if(!ACC.cons)return bad(L('Acepta la política de privacidad para continuar.','Accept the privacy policy to continue.'));
+  ACC.busy=true;ACC.err='';render();
+  (s.ac?codeOk61(s.code):Promise.resolve(true)).then(ok=>{if(!ok)throw new Error('codigo_no_valido');
+   return sb(`/auth/v1/signup?redirect_to=${encodeURIComponent(BASE61)}`,{method:'POST',auth:false,body:{email:em,password:pw,data:{full_name:s.name,phone:s.tel,academy_code:s.ac?s.code:null,share:!!(s.ac&&s.share),consent:true}}})})
+   .then(j=>{const r=signupDone61(j);if(r==='exists')throw new Error('email_registrado');
+    if(r==='in'){setSession(j);ACC.busy=false;return afterLogin()}
+    ACC.busy=false;ACC.sentTo=em;ACC.step='check';ACC.msg='';render();window.scrollTo(0,0)})
+   .catch(e=>{ACC.busy=false;const k=mailErr61(e);ACC.err=k==='rate'?L('Ahora mismo no podemos enviar más correos. Espera unos minutos y vuelve a probar.','We cannot send more emails right now. Wait a few minutes and try again.'):suErr({message:k});render()});return true}
+ return _act61(t,act,v)};
+/* Alta de academia (profesor): también con email de confirmación */
+const _scAct61=scAct;scAct=function(a,v,el){
+ if(supaOn()&&a==='signup-go'){const sch=scVal('sc-f-sch'),city=scVal('sc-f-city'),name=scVal('sc-f-name'),mail=mailNorm(scVal('sc-f-mail')),pass=scVal('sc-f-pass');
+  SU.form={sch,city,name,mail};if(!sch||!mail||pass.length<8){SU.err=L('Rellena el nombre de la academia, tu email y una contraseña de 8 caracteres o más.','Fill in academy name, your email and a password of 8+ characters.');render();return}
+  SU.err='';SU.sent='';SU.busy=true;render();
+  sb(`/auth/v1/signup?redirect_to=${encodeURIComponent(BASE61+'?escuelas=1')}`,{method:'POST',auth:false,body:{email:mail,password:pass,data:{full_name:name||sch,academy_name:sch,academy_city:city}}})
+   .then(j=>{const r=signupDone61(j);if(r==='exists')throw new Error('email_registrado');SU.busy=false;
+    if(r==='in'){setSession(j);return clAfterAuth()}
+    SU.page='login';SU.form.mail=mail;SU.sent=mail;render()})
+   .catch(e=>{SU.busy=false;const k=mailErr61(e);SU.err=k==='email_registrado'?L('Ese email ya tiene cuenta: pulsa «Entrar».','That email already has an account: tap «Sign in».'):(k==='rate'?L('Ahora mismo no podemos enviar más correos. Espera unos minutos.','We cannot send more emails right now. Wait a few minutes.'):k);render()});return}
+ if(a==='login-go')SU.sent='';
+ return _scAct61(a,v,el)};
+const _scHTML61=scHTML;scHTML=function(){let h=_scHTML61();if(!(SU.sent&&SU.page==='login'))return h;
+ const n=`<div class="sc61-sent" role="status"><b>${L('Revisa tu correo','Check your email')}</b><span>${L('Te hemos enviado un enlace a ','We sent a link to ')}<b>${esc(SU.sent)}</b>. ${L('Púlsalo y entrarás directamente en tu academia. Si no llega, mira en spam.','Tap it and you will go straight into your academy. If it does not arrive, check spam.')}</span></div>`;
+ return h.replace(/(<div class="sc-auth">\s*<h1>[^]*?<\/h1>)/,'$1'+n)};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v61css">.chk61-steps{margin:10px 0 18px;padding-left:20px;line-height:1.5;color:rgb(205 212 226)}.chk61-steps li{margin:0 0 8px}.chk61-mail{word-break:break-all}.sc61-sent{display:flex;flex-direction:column;gap:4px;margin:8px 0 14px;padding:12px 14px;border-radius:12px;background:rgb(225 245 233);color:rgb(20 70 40);font-size:14px;line-height:1.45}</style>
 <style id="v60css">
 .su60 .seg3.two{grid-template-columns:1fr 1fr}
 .su60-sw{text-align:center;margin:4px 0 0}

@@ -28,11 +28,20 @@ class FakeSupabase:
         self.t['academies'] = []
         self.t['academy_staff'] = []
         self.calls = []
+        self.mails = []      # correos de confirmación enviados: (email, redirect_to)
+        self.autoconfirm = False
+
+    def confirm(self, email):
+        """El usuario pulsa el enlace del correo: queda confirmado y vuelve a la app con tokens en el fragmento."""
+        us = self.users[email]
+        us['confirmed'] = True
+        back = next(r for e, r in reversed(self.mails) if e == email)
+        return f"{back}#access_token=tok-{us['id']}&refresh_token=ref-{us['id']}&expires_in=3600&token_type=bearer&type=signup"
 
     # ---------- datos de partida ----------
     def add_user(self, email, password, name):
         uid = str(uuid.uuid4())
-        self.users[email] = {'id': uid, 'email': email, 'password': password}
+        self.users[email] = {'id': uid, 'email': email, 'password': password, 'confirmed': True, 'meta': {}}
         self.t['profiles'].append({'id': uid, 'name': name, 'email': email, 'belt': 'blanco', 'stripes': 0, 'niggles': []})
         return uid
 
@@ -110,6 +119,8 @@ class FakeSupabase:
                 us = self.users.get((body or {}).get('email'))
                 if not us or us['password'] != body.get('password'):
                     return err(400, 'Invalid login credentials')
+                if not us.get('confirmed', True):
+                    return send({'error_code': 'email_not_confirmed', 'msg': 'Email not confirmed'}, 400)
                 return send({'access_token': 'tok-' + us['id'], 'refresh_token': 'ref-' + us['id'],
                              'expires_in': 3600, 'user': {'id': us['id'], 'email': us['email']}})
             if gt == 'refresh_token':
@@ -119,13 +130,47 @@ class FakeSupabase:
                     return err(400, 'bad refresh')
                 return send({'access_token': 'tok-' + rid, 'refresh_token': 'ref-' + rid, 'expires_in': 3600,
                              'user': {'id': rid, 'email': us['email']}})
+        if path == '/auth/v1/signup':
+            b = body or {}
+            em = (b.get('email') or '').strip().lower()
+            back = dict(q).get('redirect_to')
+            if len(b.get('password') or '') < 6:
+                return err(422, 'Password should be at least 6 characters')
+            if em in self.users:  # Supabase no revela que existe: usuario sin identidades
+                return send({'id': str(uuid.uuid4()), 'email': em, 'identities': []})
+            meta = b.get('data') or {}
+            nid = self.add_user(em, b['password'], None)
+            us = self.users[em]
+            us['meta'] = dict(meta)
+            us['confirmed'] = self.autoconfirm
+            pr = next(x for x in self.t['profiles'] if x['id'] == nid)
+            pr['name'] = None
+            pr['full_name'] = meta.get('full_name')
+            pr['phone'] = ''.join(ch for ch in (meta.get('phone') or '') if ch.isdigit() or ch == '+') or None
+            if self.autoconfirm:
+                return send({'access_token': 'tok-' + nid, 'refresh_token': 'ref-' + nid, 'expires_in': 3600,
+                             'user': {'id': nid, 'email': em, 'identities': [{}], 'user_metadata': us['meta']}})
+            self.mails.append((em, back))
+            return send({'id': nid, 'email': em, 'identities': [{'provider': 'email'}], 'user_metadata': us['meta']})
+        if path == '/auth/v1/resend':
+            em = ((body or {}).get('email') or '').lower()
+            if em in self.users:
+                self.mails.append((em, dict(q).get('redirect_to')))
+            return send({})
         if path == '/auth/v1/user':
             us = next((x for x in self.users.values() if x['id'] == uid), None)
-            return send({'id': uid, 'email': us and us['email']})
+            if not us:
+                return err(401, 'no session')
+            if req.method == 'PUT':
+                us['meta'].update((body or {}).get('data') or {})
+            return send({'id': uid, 'email': us['email'], 'user_metadata': us.get('meta', {})})
 
         # --- rpc ---
         if path.startswith('/rest/v1/rpc/'):
             fn = path.rsplit('/', 1)[1]
+            if fn == 'academy_code_exists':
+                code = ''.join((body or {}).get('p_code', '').split()).upper()
+                return send(any(a['code'] == code for a in self.t['academies']))
             if fn == 'signup_account':  # alta directa: cuenta ya confirmada, sin email
                 b = body or {}
                 em = (b.get('p_email') or '').strip().lower()
