@@ -64,6 +64,8 @@ class App:
         self.url = url
         self.errors = []
         page.on('pageerror', lambda e: self.errors.append(str(e)[:400]))
+        # Las tarjetas de novedades (v37) se prueban aparte: aquí no deben tapar nada.
+        page.add_init_script('window.__ossNoFlash=1')
         # Las fuentes de Google no son necesarias para probar.
         page.route('**/fonts.g*/**', lambda r: r.abort())
 
