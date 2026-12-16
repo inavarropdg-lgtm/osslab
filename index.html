@@ -12772,12 +12772,101 @@ const _pull70=clPullStaff;clPullStaff=function(){const A=clStaffAcc();if(!A||!cl
   (rows||[]).forEach(r=>{const m=d.members.find(x=>x.link&&x.link.pid===r.profile_id);const t=(d.tasks||[]).find(x=>x.id===r.task_id);if(!m||!t)return;t.done=t.done||{};if(!t.done[m.id]){t.done[m.id]=String(r.done_at).slice(0,10);n++}});
   if(n){scSave();if(SC.on)scRe()}return ch||n>0}).catch(()=>ch))};
 
+
+/* ================= v71 · Técnica validada por clase y test de 3 minutos ================= */
+/* Cada técnica tiene su test de 5 preguntas (unos 3 min), generado de su ficha: puntos clave, errores típicos
+   y para qué situación sirve. El banco está guardado en la base de datos (tech_quiz); sin conexión se genera igual.
+   ACADEMIA: el profe fija como mucho 1 técnica por semana (unas 40 al año). Cuando pasa lista y el alumno estuvo
+   en una clase de esa semana, la técnica queda «Vista» y se abre su test. Aprobado (4 de 5) → Practicando.
+   A la 3.ª clase con esa técnica, test aprobado → Afianzada. Si el cinturón del alumno está por encima del nivel de
+   la técnica, se salta un escalón por cada cinturón (p. ej. azul con técnica de blanco: la clase ya da Practicando
+   y bastan 2 clases para Afianzada). El alumno vinculado no puede subirse él mismo.
+   SIN ACADEMIA: se marca él mismo, pero para subir de estado tiene que aprobar el test. */
+const TQ_PASS=4,TST_RANK={new:0,vis:1,prac:2,dom:3};
+TST_L.vis={es:'Vista',en:'Seen'};
+const _tState71=tState;tState=function(id){const st=_tState71(id);return st==='new'&&(S.tvista||{})[id]?'vis':st};
+function tqHash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function tqRng(seed){let x=seed||1;return ()=>{x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296}}
+function tqBuild(t){if(!t||!t.k)return null;const R=tqRng(tqHash(t.id)),pick=(arr,n,ex)=>{const pool=arr.filter(x=>!ex||!ex.includes(x)),out=[];while(pool.length&&out.length<n){out.push(pool.splice(Math.floor(R()*pool.length),1)[0])}return out};
+ const nm=t.n,K=t.k.es.map((x,i)=>({es:x,en:(t.k.en||[])[i]||x})),E=((t.e&&t.e.es)||[]).map((x,i)=>({es:x,en:((t.e.en)||[])[i]||x}));
+ const others=TECH.filter(o=>o.id!==t.id&&o.cat!==t.cat&&o.k&&o.k.es&&o.k.es.length);const okp=()=>{const o=others[Math.floor(R()*others.length)],i=Math.floor(R()*o.k.es.length);return {es:o.k.es[i],en:(o.k.en||[])[i]||o.k.es[i]}};
+ const Q=[],Lq=(es,en)=>({es,en}),mk=(q,ok,bad,ex)=>{const o=[ok].concat(bad).slice(0,4);while(o.length<4)o.push(okp());Q.push({t:1,q,o,a:0,ex})};
+ const ex1=k=>Lq(`Punto clave de «${nm.es}»: ${k.es}.`,`Key point of “${nm.en}”: ${k.en}.`);
+ if(K[0])mk(Lq(`¿Cuál es un punto clave de «${nm.es}»?`,`Which is a key point of “${nm.en}”?`),K[0],[E[0]||okp(),E[1]||okp(),okp()],ex1(K[0]));
+ if(E[0])mk(Lq(`¿Qué error típico debes evitar en «${nm.es}»?`,`Which typical mistake should you avoid in “${nm.en}”?`),E[0],K.slice(0,3),Lq(`Es un error típico: ${E[0].es}. Las otras opciones son puntos clave de la técnica.`,`It is a typical mistake: ${E[0].en}. The other options are key points of the technique.`));
+ if(K[1])mk(Lq(`Haciendo «${nm.es}», ¿qué detalle es correcto?`,`Doing “${nm.en}”, which detail is right?`),K[1],[E[1]||E[0]||okp(),okp(),okp()],ex1(K[1]));
+ const sits=(t.sit||[]).filter(x=>SIT[x]);if(sits.length){const wrong=pick(Object.keys(SIT),3,t.sit);mk(Lq(`¿En qué situación te sirve «${nm.es}»?`,`In which situation does “${nm.en}” help you?`),SIT[sits[0]],wrong.map(x=>SIT[x]),Lq(`«${nm.es}» sirve para: ${SIT[sits[0]].es.toLowerCase()}.`,`“${nm.en}” helps with: ${SIT[sits[0]].en.toLowerCase()}.`))}
+ if(K[2])mk(Lq(`¿Cuál de estos pasos forma parte de «${nm.es}»?`,`Which of these steps is part of “${nm.en}”?`),K[2],[E[1]||okp(),okp(),okp()],ex1(K[2]));
+ if(E[1]&&Q.length<5)mk(Lq(`En «${nm.es}», «${E[1].es}» es…`,`In “${nm.en}”, “${E[1].en}” is…`),Lq('Un error típico','A typical mistake'),[Lq('Un punto clave','A key point'),Lq('La forma de terminarla','How you finish it'),Lq('Lo que hace el rival','What your partner does')],Lq('Es un error típico que conviene corregir.','It is a typical mistake worth fixing.'));
+ while(Q.length<5&&K.length){const k=K[Q.length%K.length];mk(Lq(`¿Qué detalle es de «${nm.es}»?`,`Which detail belongs to “${nm.en}”?`),k,[okp(),okp(),okp()],ex1(k))}
+ return {id:'tq:'+t.id,n:Lq(`Test · ${nm.es}`,`Test · ${nm.en}`),q:Q.slice(0,5)}}
+const TQ_DB={};let TQ_LOADING=null;
+function tqLoad(id){if(TQ_DB[id]||!clOn())return Promise.resolve(TQ_DB[id]||null);return sb(`/rest/v1/tech_quiz?tech_id=eq.${encodeURIComponent(id)}&select=questions`,{auth:false}).then(r=>{const q=r&&r[0]&&r[0].questions;if(q&&q.length)TQ_DB[id]=q;return TQ_DB[id]||null}).catch(()=>null)}
+function tqTest(id){const t=techById(id);const b=tqBuild(t);if(!b)return null;if(TQ_DB[id])b.q=TQ_DB[id];return b}
+/* Rango de cinturón */
+function bRank(b){const i=BELT_ORD.indexOf(b);return i<0?0:i}
+function tGap(id){const t=techById(id);return Math.max(0,bRank(S.a&&S.a.belt)-bRank(t&&t.lvl||'blanco'))}
+function tNeed(id){return Math.max(1,3-tGap(id))}
+/* Clases validadas por técnica (alumno vinculado) */
+function tvSeen(){const k=myLink(),d=linkAcad();if(!k||k.status!=='vinculado'||!d||!k.mid)return {};const m=(d.members||[]).find(x=>x.id===k.mid)||{};const tw=m.tw||{},out={};
+ Object.keys(d.log||{}).forEach(key=>{const l=d.log[key];if(!(l.att||[]).includes(k.mid))return;const id=tw[key]||(d.wkTech&&d.wkTech[monK(fromIso(key.slice(0,10)))]);if(!id||!techById(id))return;(out[id]=out[id]||new Set()).add(key.slice(0,10))});
+ const r={};Object.keys(out).forEach(id=>r[id]=out[id].size);return r}
+function tvLinked(){const k=myLink();return !!(k&&k.status==='vinculado'&&clIdOf&&clIdOf(k.acc))}
+/* Aplica lo que da la asistencia y calcula los tests pendientes */
+function tvApply(){if(!S.a)return [];const seen=tvSeen(),pend=[];S.tvista=S.tvista||{};S.tprac=S.tprac||{};S.mastered=S.mastered||{};let ch=false;
+ Object.keys(seen).forEach(id=>{const c=seen[id],g=tGap(id),st=tState(id);
+  if(st==='new'){if(g>=1){S.tprac[id]=true}else S.tvista[id]=true;ch=true;try{flPush({k:'clase',key:id+':'+c,tech:id,c})}catch(e){}}
+  const s2=tState(id);if(s2==='vis'||(s2==='prac'&&c>=tNeed(id)))pend.push({id,c,to:s2==='vis'?'prac':'dom'})});
+ if(ch)save();return pend}
+function tqStart(id,to,mode){const test=tqTest(id);if(!test)return;S.tqRun={id,to,mode};S.qzHub=false;S.qzRun={test:qzShuffle(test),i:0,sel:null,chk:false,res:[]};save();render();tqLoad(id)}
+function tqFinish(){const R=S.tqRun,r=S.qzRun;S.tqRun=null;if(!R||!r)return;const ok=r.res.filter(Boolean).length;
+ if(ok>=TQ_PASS){S.tprac=S.tprac||{};S.mastered=S.mastered||{};S.tvista=S.tvista||{};if(R.to==='prac'){S.tprac[R.id]=true;delete S.tvista[R.id]}else if(R.to==='dom'){delete S.tprac[R.id];S.mastered[R.id]=true;delete S.tvista[R.id]}
+  save();try{SFX.play('horn')}catch(e){}if(typeof cmpSay==='function')cmpSay({id:'tq'+R.id,t:L(`¡${T(TST_L[R.to])}!`,`${T(TST_L[R.to])}!`),b:L(`«${T(techById(R.id).n)}» sube de nivel con ${ok}/5.`,`“${T(techById(R.id).n)}” levels up with ${ok}/5.`),ms:4200})}
+ else{try{SFX.play('thud')}catch(e){}if(typeof cmpSay==='function')cmpSay({id:'tqk'+R.id+Date.now(),t:L(`${ok}/5: casi`,`${ok}/5: close`),b:L(`Necesitas ${TQ_PASS} de 5. Repasa la ficha y vuelve a intentarlo.`,`You need ${TQ_PASS} of 5. Review the page and try again.`),ms:4600})}}
+const _render71=render;render=function(){_render71();try{if(S.tqRun&&S.qzRun&&S.qzRun.end&&!S.qzRun.tq71){S.qzRun.tq71=1;tqFinish()}else if(S.tqRun&&!S.qzRun)S.tqRun=null}catch(e){console.warn('[osslab] test técnica',e)}};
+/* Nadie se sube la técnica a mano: academia → la valida la clase; sin academia → test */
+function tvBlocked(id,to){if(TST_RANK[to]<=TST_RANK[tState(id)])return false;
+ if(tvLinked()){if(typeof cmpSay==='function')cmpSay({id:'tvb'+Date.now(),t:L('Lo valida tu academia','Your academy validates it'),b:L('Ve a la clase de esta técnica: tu profe pasa lista y se abre su test de 3 min.','Go to this technique’s class: your coach takes attendance and its 3-min test opens.'),ms:5200});else undoToast(L('Lo valida tu academia con la clase y el test','Your academy validates it with class and test'),null);render();return true}
+ tqStart(id,to==='vis'?'prac':to,'solo');return true}
+const _act71=act26;act26=function(t,act,v){
+ if(act==='tst-cycle'||act==='th-st'){const st=tState(v),nx=st==='new'||st==='vis'?'prac':st==='prac'?'dom':'new';if(nx!=='new'&&tvBlocked(v,nx))return true;if(st==='vis'&&nx==='prac')return true}
+ if(act==='tec-master'&&!(S.mastered||{})[v]&&tvBlocked(v,'dom'))return true;
+ if(act==='sk-set'){const id=t&&t.dataset&&t.dataset.k,to=v==='dom'?'dom':v==='con'?'prac':null;if(id&&to&&tvBlocked(id,to))return true}
+ if(act==='tq-start'){const p=tvApply().find(x=>x.id===v);tqStart(v,p?p.to:'prac','clase');return true}
+ return _act71(t,act,v)};
+/* Tests de tus clases en la zona de tareas */
+const _tkCard71=tkCard;tkCard=function(){let h=_tkCard71();const pend=tvApply();if(!pend.length)return h;
+ const rows=pend.map(p=>{const t=techById(p.id);return `<li class="tk70-i tq71"><span class="tk70-ic">${ic('Brain')}</span><span class="tk70-b"><b>${L('Test de la clase','Class test')}: ${esc(T(t.n))}</b><small>${p.c} ${L(p.c===1?'clase':'clases',p.c===1?'class':'classes')} · ${L('aprueba con 4 de 5 para pasar a','pass with 4 of 5 to reach')} ${esc(T(TST_L[p.to])).toLowerCase()}</small><span class="tk70-a"><button class="cta lx sm tk70-go" data-act="tq-start" data-v="${p.id}">${L('Hacer el test · 3 min','Take the test · 3 min')}</button></span></span></li>`}).join('');
+ if(!h)return `<section class="pr-card tk70" id="tk70"><div class="tk70-h"><h3>${ic('ClipboardList')} ${L('Tareas de tu profe','Tasks from your coach')}</h3><span class="tk70-n">${pend.length}</span></div><ul class="tk70-l">${rows}</ul></section>`;
+ return h.replace('<ul class="tk70-l">',`<ul class="tk70-l">${rows}`).replace(/<p class="small">[^<]*<\/p>/,'')};
+/* Tarjeta: el profe ha pasado lista */
+FL_K.clase={ic:'BadgeCheck',c:'rgb(80 214 160)',p:3};
+const _flTxt71=flTxt;flTxt=function(e){if(e.k!=='clase')return _flTxt71(e);const t=techById(e.tech),st=tState(e.tech);
+ return {kk:L('Tu profe','Your coach'),t:L('Ha validado tu clase','Validated your class'),b:L(`Técnica de la semana: <b>${esc(T(t.n))}</b> · ahora está <b>${esc(T(TST_L[st])).toLowerCase()}</b>. Haz su test de 3 min en «Tareas de tu profe».`,`Technique of the week: <b>${esc(T(t.n))}</b> · now <b>${esc(T(TST_L[st])).toLowerCase()}</b>. Take its 3-min test in “Tasks from your coach”.`)}};
+/* ---------- Profe: 1 técnica por semana ---------- */
+function wk71Auto(d,mon){const ks=Object.keys(d.log||{}).filter(k=>monK(fromIso(k.slice(0,10)))===mon).sort();for(const k of ks){const tg=(d.log[k].taught||[]).filter(id=>techById(id));if(tg.length)return tg[0]}return null}
+function wk71Tech(d,mon){return (d.wkTech||{})[mon]||wk71Auto(d,mon)}
+const _cmd71=clMemberData;clMemberData=function(d,m){const o=_cmd71(d,m),tw={};(o.att||[]).forEach(key=>{const id=wk71Tech(d,monK(fromIso(key.slice(0,10))));if(id)tw[key]=id});o.tw=tw;return o};
+const _mir71=clMirror;clMirror=function(pub,mp,req){const d=_mir71(pub,mp,req);try{const data=mp&&mp.data;if(data&&d.members&&d.members[0])d.members[0].tw=data.tw||{}}catch(e){}return d};
+function wk71Card(d){const mon=monK(today()),cur=wk71Tech(d,mon),man=(d.wkTech||{})[mon],yr=String(today().getFullYear()),n=Object.keys(d.wkTech||{}).filter(k=>k.startsWith(yr)).length;
+ const ids=[...new Set(Object.values(scPlan(d)[Math.max(0,scMi(d,today()))].g||{}).flat())].filter(id=>techById(id));const opts=(ids.length?ids:TECH.filter(t=>t.lvl==='blanco').map(t=>t.id));
+ return `<section class="sc-card wk71"><h2>${ic('Target')} ${L('Técnica de la semana','Technique of the week')}</h2>
+<p class="sc-hint">${L('Una por semana como mucho (unas 40 al año). Cuando pasas lista, a tus alumnos les cuenta para su progreso y se les abre su test de 3 min.','One a week at most (about 40 a year). When you take attendance, it counts for your students’ progress and their 3-min test opens.')}</p>
+<label class="sc-fl">${L('Esta semana','This week')}<select data-scf="wk71|${mon}"><option value="">${cur&&!man?L('Automática: ','Automatic: ')+esc(T(techById(cur).n)):L('Elige una técnica','Pick a technique')}</option>${opts.map(id=>`<option value="${id}"${man===id?' selected':''}>${esc(T(techById(id).n))} · ${esc(LL(SC_BN[techById(id).lvl]||[techById(id).lvl,techById(id).lvl]))}</option>`).join('')}</select></label>
+<p class="sc-fine">${n} ${L('técnicas fijadas este año','techniques set this year')} · ${L('objetivo','goal')} 40</p></section>`}
+const _scHTML71=scHTML;scHTML=function(){let h=_scHTML71();try{if(SC.authed&&SU.view==='semana'){const d=scD();if(d){const c=wk71Card(d);const i=h.indexOf('<div class="sc-body">');if(i>=0){const j=h.indexOf('>',i)+1;h=h.slice(0,j)+c+h.slice(j)}}}}catch(e){console.warn('[osslab] técnica semana',e)}return h};
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.scf||!t.dataset.scf.startsWith('wk71|'))return;const d=scD();if(!d)return;const mon=t.dataset.scf.split('|')[1];d.wkTech=d.wkTech||{};if(t.value)d.wkTech[mon]=t.value;else delete d.wkTech[mon];scSave();if(typeof clSchedulePush==='function')clSchedulePush();try{SFX.play('tick')}catch(e2){}render()},true);
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v71css">#app .tk70-i.tq71{box-shadow:inset 3px 0 0 rgb(80 214 160)}#app .tk70-i.tq71 .tk70-ic{background:rgb(80 214 160 / .18);color:rgb(21 128 61)}
+.tst.s-vis{background:rgb(80 214 160 / .16)!important;color:rgb(21 128 61)!important}
+.wk71 select{width:100%}
+</style>
 <style id="v70css">#app .tk70{margin:12px 0}
 #app .tk70-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}#app .tk70-h h3{flex:1;margin:0;display:flex;align-items:center;gap:8px;font-size:17px}#app .tk70-h h3 svg{width:20px;height:20px}
 #app .tk70-n{min-width:24px;height:24px;padding:0 7px;border-radius:99px;background:rgb(239 68 68);color:rgb(255 255 255);font:800 12.5px/24px Inter,sans-serif;text-align:center;box-shadow:0 0 10px rgb(239 68 68 / .55)}
