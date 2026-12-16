@@ -12890,6 +12890,20 @@ function intro73Slides(){return [
 intro67=function(){if(window.__ossNoFlash||sessOpen())return false;const el=story67('in67',intro73Slides(),RM64()?2600:1900,L('Bienvenida','Welcome'));
  const bg=document.createElement('div');bg.className='in73-bg';bg.setAttribute('aria-hidden','true');bg.innerHTML=CV49.slice(0,2).map(([u,p],i)=>`<div class="in73-sl" style="background-image:url('${u}');background-position:${p};--i:${i}"></div>`).join('')+'<div class="in73-sh"></div>';el.prepend(bg);return true};
 
+
+/* ================= v74 · Horario de clases según tu academia (sin Guardia Electi por defecto) ================= */
+/* Sin academia vinculada no se enseña ningún horario: primero «¿Entrenas en una academia que usa osslab?».
+   · Con código de academia → se cargan las clases de ESA academia y marcas las tuyas.
+   · Si tu academia aún no ha publicado horario → marcas tus días a mano.
+   · «Entreno por mi cuenta» → marcas los días que vas a BJJ. */
+const _geRow74=geRow;geRow=function(){const k=myLink(),cls=k?(acadClasses()||[]).filter(c=>c.mod!=='mma'):[];
+ if(!k)return `<div class="ge52">${acadBlock()}<p class="small obh">${L('Si tu academia usa osslab, te cargamos su horario. Si no, marcas tú los días que vas a BJJ.','If your academy uses osslab, we load its timetable. If not, you mark the days you go to BJJ.')}</p></div>`;
+ return _geRow74()};
+const _obP1v74=obP1v40;obP1v40=function(){const d=obD(),k=myLink(),cls=k?(acadClasses()||[]).filter(c=>c.mod!=='mma'):[];
+ if(k&&!cls.length&&!d.geOff){d.geOff=true;let h;try{h=_obP1v74()}finally{d.geOff=false}
+  return h.replace(/(<p class="sub">[^<]*(?:¿Qué días vas a BJJ\?|Which days do you go to BJJ\?)<\/p>)(<button class="link ge52-x"[^>]*>[^<]*<\/button>|<div class="ab54">[\s\S]*?<\/div>)?/,`$1${acadBlock()}<p class="small obh">${L('Tu academia aún no ha publicado su horario: marca los días que vas a clase.','Your academy has not published its timetable yet: mark the days you go to class.')}</p>`)}
+ return _obP1v74()};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }

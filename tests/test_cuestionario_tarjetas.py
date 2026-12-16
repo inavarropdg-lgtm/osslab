@@ -35,6 +35,10 @@ def test_preguntas_en_tarjetas(app):
     i = _cur(app)
     app.click('.dk65-card:not([hidden]) [data-act=dk-next]', 500)
     assert _cur(app) == i, 'Sin días de BJJ no debe avanzar'
+    assert pg.locator('.dk65-card:not([hidden]) [data-act="o1ge"]').count() == 0, 'Sin academia no sale ningún horario por defecto'
+    assert pg.locator('.dk65-card:not([hidden]) [data-act="join-open"]').count() == 1
+    pg.click('.dk65-card:not([hidden]) [data-act="o1ge-off"]')
+    pg.wait_for_timeout(300)
     if pg.locator('.dk65-card:not([hidden]) [data-act="o1ge"]').count():
         pg.evaluate("[...document.querySelectorAll('.dk65-card:not([hidden]) [data-act=o1ge]')].find(e=>e.dataset.v.startsWith('g01')).click()")
     else:
@@ -94,3 +98,24 @@ def test_flash_de_inicio(browser, app_url):
     assert pg.locator('#sp65').count() == 0, 'Tocando se salta'
     pg.close()
     assert errs == []
+
+
+def test_horario_segun_academia(app):
+    pg = app.pg
+    app.fresh()
+    pg.click('.cv49-go')
+    pg.wait_for_timeout(300)
+    assert pg.locator('[data-act="o1ge"]').count() == 0, 'Sin academia: ningún horario'
+    assert 'Guardia Electi' not in pg.inner_text('#app')
+    # vinculado a una academia con horario: se cargan SUS clases
+    app.ev("""(()=>{S.link={acc:'cloud:a9',status:'pendiente',rid:'r9',name:'Academia Norte',city:'Bilbao'};
+      clMirror({academy_id:'a9',code:'OSS-NORTE',name:'Academia Norte',city:'Bilbao',classes:[{id:'n1',dow:1,time:'19:00',name:'BJJ Gi',mod:'gi',grp:'mix'},{id:'n2',dow:3,time:'20:00',name:'No-Gi',mod:'nogi',grp:'mix'}]},null,null);render()})()""")
+    pg.wait_for_timeout(300)
+    assert pg.locator('[data-act="o1ge"]').count() == 2, 'Las clases de tu academia'
+    assert 'Academia Norte' in pg.inner_text('#app')
+    # vinculado pero sin horario publicado: días a mano
+    app.ev("""(()=>{clMirror({academy_id:'a9',code:'OSS-NORTE',name:'Academia Norte',city:'Bilbao',classes:[]},null,null);render()})()""")
+    pg.wait_for_timeout(300)
+    assert pg.locator('[data-act="o1ge"]').count() == 0 and pg.locator('[data-act="o1bjj"]').count() == 7
+    assert 'aún no ha publicado su horario' in pg.inner_text('#app')
+    assert app.errors == []
