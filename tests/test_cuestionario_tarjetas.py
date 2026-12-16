@@ -59,27 +59,36 @@ def test_preguntas_en_tarjetas(app):
 
 
 def test_flash_de_inicio(browser, app_url):
-    """La primera vez del día: intro completa (~10 s) con historias. Después, el flash corto."""
+    """Sin sesión: intro completa al cargar, siempre, y termina en «Comenzar». Con sesión: flash corto."""
     pg = browser.new_page(viewport={'width': 390, 'height': 844})
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.route('**/fonts.g*/**', lambda r: r.abort())
     pg.goto(app_url)
     pg.wait_for_timeout(400)
-    assert pg.locator('#in67').count() == 1, 'La primera vez del día sale la intro completa'
-    assert pg.locator('#in67 .pl66-bars i').count() == 6
+    assert pg.locator('#in67').count() == 1, 'Sin sesión sale la intro completa'
     assert pg.locator('#in67 .bl72 svg path').count() == 4, 'El cinturón que se ata y se convierte en el logo'
-    assert 'Átate el cinturón' in pg.inner_text('#in67')
-    pg.wait_for_timeout(4700)
-    assert pg.locator('#in67 .pl66-bars i.c').count() == 1 and pg.locator('#in67 .pl66-bars i.d').count() == 1, 'Avanza sola'
+    assert '360 Coach' in pg.inner_text('#in67') and 'dentro y fuera del tatami' in pg.inner_text('#in67')
+    pg.wait_for_timeout(5000)
+    assert pg.locator('#in67 .pl66-bars i.d').count() == 1, 'Avanza sola'
     pg.click('#in67 .pl66-x')
-    pg.wait_for_timeout(600)
-    assert pg.locator('#in67').count() == 0, 'Se puede saltar'
+    pg.wait_for_timeout(500)
+    assert pg.locator('#in67 .i73-go').count() == 1, 'Saltar lleva al final con Comenzar'
+    pg.wait_for_timeout(3000)
+    assert pg.locator('#in67').count() == 1, 'Al terminar no desaparece: espera a Comenzar'
+    pg.click('#in67 .i73-go')
+    pg.wait_for_timeout(1200)
+    assert pg.locator('#in67').count() == 0
+    assert pg.evaluate("__ossEval('S.ob&&S.ob.step')") == 'p1', 'Comenzar empieza el cuestionario'
+    pg.reload()
+    pg.wait_for_timeout(400)
+    assert pg.locator('#in67').count() == 1, 'Sin sesión, sale cada vez que carga'
+    # con sesión abierta: solo el flash corto
+    pg.evaluate("__ossEval('(()=>{S.a=clone(EXAMPLE);S.phaseApp=true;S.ob=null;save()})()')")
     pg.reload()
     pg.wait_for_timeout(300)
-    assert pg.locator('#in67').count() == 0, 'Solo una vez al día'
-    assert pg.locator('#sp65').count() == 1, 'Las demás veces, el flash corto'
-    assert pg.locator('#sp65 .bl72.fast').count() == 1
+    assert pg.locator('#in67').count() == 0, 'Con sesión abierta no hay intro'
+    assert pg.locator('#sp65 .bl72.fast').count() == 1, 'Solo el flash corto'
     pg.click('#sp65')
     pg.wait_for_timeout(600)
     assert pg.locator('#sp65').count() == 0, 'Tocando se salta'
