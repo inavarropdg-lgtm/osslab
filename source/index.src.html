@@ -11940,7 +11940,9 @@ function clOpenStaff(){/* devuelve true si ha abierto una academia de la nube */
 function clPublicClasses(d){return (d.classes||[]).map(c=>({id:c.id,name:c.name,dow:c.dow,time:c.time,dur:c.dur||60,grp:c.grp||'mix',mod:c.mod||null}))}
 function clMemberData(d,m){const from=iso(scAddD(today(),-45)),att=[],done=[];
  Object.entries(d.log||{}).forEach(([key,l])=>{if(key.split('|')[0]<from)return;if((l.att||[]).includes(m.id))att.push(key);else if(l.done)done.push(key)});
- return {mid:m.id,name:m.name,grp:m.grp||'mix',belt:m.belt,stripes:m.stripes||0,att,done}}
+ const ev={};Object.keys(d.evals||{}).sort().slice(-2).forEach(ym=>{const e=d.evals[ym][m.id];if(e){const o={};SC_CRIT.forEach(([c])=>{if(e[c])o[c]=e[c]});if(Object.keys(o).length)ev[ym]=o}});
+ const tasks=(d.tasks||[]).filter(t=>{try{return scTaskTargets(d,t).some(x=>x.id===m.id)}catch(e){return false}}).slice(-10).map(t=>({id:t.id,title:scTaskTitle(t),due:t.due||null}));
+ return {mid:m.id,name:m.name,grp:m.grp||'mix',belt:m.belt,stripes:m.stripes||0,att,done,ev,tasks}}
 function clPushStaff(force){const A=clStaffAcc();if(!A||!clOn())return Promise.resolve(false);const d=A.d,id=A.cloud.id;
  const linked=d.members.filter(m=>m.link&&m.link.pid&&!m.link.left);
  const pub={academy_id:id,code:d.school.code,name:d.school.name,city:d.school.city||'',classes:clPublicClasses(d),updated_at:new Date().toISOString()};
@@ -11973,7 +11975,7 @@ function clMirror(pub,mp,req){scLoad();const k=clKey(pub.academy_id),prev=SC.acc
  const L0=S.link&&S.link.acc===k?S.link:null,data=mp&&mp.data;
  if(L0){const rid=L0.rid,mid=data?data.mid:(L0.mid||null);
   d.joinReq=[{id:rid,name:L0.name||'',status:data?'aceptada':(req?req.status:'pendiente'),mid,share:cOn('share')}];
-  if(mid)d.members=[{id:mid,name:data?data.name:'',grp:data?data.grp:'mix',belt:data?data.belt:'blanco',stripes:data?data.stripes:0,status:'activo',link:{rid,share:cOn('share'),pid:uid()}}];
+  if(mid)d.members=[{id:mid,name:data?data.name:'',grp:data?data.grp:'mix',belt:data?data.belt:'blanco',stripes:data?data.stripes:0,status:'activo',link:{rid,share:cOn('share'),pid:uid()},ev:data&&data.ev||{},tasks:data&&data.tasks||[]}];
   if(prev&&prev.log)Object.entries(prev.log).forEach(([key,l])=>{if(l.self&&mid&&l.self[mid])d.log[key]={self:{[mid]:l.self[mid]}}});
   if(data){(data.att||[]).forEach(key=>{const l=d.log[key]=d.log[key]||{};l.att=[mid];l.done=true});(data.done||[]).forEach(key=>{const l=d.log[key]=d.log[key]||{};l.done=true})}}
  SC.acc[k]={hash:'',owner:'',plan:'pro',trial:iso(today()),cloud:{id:pub.academy_id,staff:false},d};scSave();return d}
@@ -12340,12 +12342,112 @@ const _act62=act26;act26=function(t,act,v){
  if(act==='str-fz'){const [m,f]=String(v).split('|'),st=strS();if(m===strMon(0)||m===strMon(1)){if(f&&STR_FZ[f])st.fz[m]=f;else delete st.fz[m]}save();render();return true}
  return _act62(t,act,v)};
 
+
+/* ================= v63 · Flashes: tarjetas con lo que ha pasado hoy ================= */
+/* Al abrir la app aparecen, de una en una, tarjetas con novedades reales: nuevo nivel, grado o evaluación
+   de tu profe, clases validadas, tarea nueva, racha, insignias e hitos de 1, 3, 6 y 12 meses.
+   Reglas: solo hechos que han pasado de verdad; como mucho 3 por apertura (el resto espera a la siguiente);
+   nunca encima de otra hoja, de una sesión en marcha o del registro de molestias; ninguna habla de lesiones.
+   La primera vez solo toma nota del estado actual (no inunda con el pasado). */
+const FL_MAX=3,FL_DAYS=14,FL_MONTHS=[1,3,6,12],FL_STREAK=[4,8,12,26,52];
+const FL_K={belt:{ic:'Medal',c:'rgb(255 196 70)',cel:1,p:1},eval:{ic:'Star',c:'rgb(34 193 241)',p:2},link:{ic:'Users',c:'rgb(80 214 160)',cel:1,p:3},
+ lvl:{ic:'Zap',c:'rgb(34 193 241)',cel:1,p:4},month:{ic:'Flag',c:'rgb(180 150 255)',cel:1,p:5},streak:{ic:'Flame',c:'rgb(255 150 70)',cel:1,p:6},
+ badge:{ic:'Trophy',c:'rgb(255 196 70)',p:7},att:{ic:'BadgeCheck',c:'rgb(80 214 160)',p:8},task:{ic:'ClipboardList',c:'rgb(180 150 255)',p:9},week:{ic:'Flame',c:'rgb(255 150 70)',p:10}};
+let FLS=0,FLT=null;
+function flS(){if(!S.fl||typeof S.fl!=='object')S.fl={q:[],b:null};S.fl.q=S.fl.q||[];return S.fl}
+function flOff(){return !!window.__ossNoFlash||!S.phaseApp||!S.a||S.example}
+/* Lo que el profe ha publicado para mí (nube o academia en este móvil) */
+function flCoach(){const k=myLink(),d=linkAcad();if(!k||!d||k.status!=='vinculado'||!k.mid)return null;const m=(d.members||[]).find(x=>x.id===k.mid)||{};
+ let ev=m.ev||null;if(!ev&&d.evals){ev={};Object.keys(d.evals).sort().slice(-2).forEach(ym=>{const e=d.evals[ym]&&d.evals[ym][k.mid];if(e){const o={};SC_CRIT.forEach(([c])=>{if(e[c])o[c]=e[c]});if(Object.keys(o).length)ev[ym]=o}})}
+ let tasks=m.tasks||null;if(!tasks&&d.tasks&&typeof scTaskTargets==='function'){tasks=d.tasks.filter(t=>{try{return scTaskTargets(d,t).some(x=>x.id===k.mid)}catch(e){return false}}).map(t=>({id:t.id,title:scTaskTitle(t),due:t.due}))}
+ return {acad:d.school&&d.school.name||'',belt:m.belt||null,stripes:m.stripes||0,ev:ev||{},tasks:tasks||[]}}
+function flFirstDay(){let f=null;const see=d=>{d=String(d||'').slice(0,10);if(d&&(!f||d<f))f=d};(S.log.ses||[]).forEach(x=>see(x.date));try{matRaw().forEach(x=>see(x.date))}catch(e){}Object.keys(S.ex||{}).forEach(see);return f}
+function flFacts(){const g=gameState()||{},bs=g.cw!=null?badgeState(g).filter(b=>b.done).map(b=>b.k):[],c=typeof strCalc==='function'?strCalc():null,co=flCoach(),k=myLink();
+ let att=0;try{att=matRaw().filter(e=>e.ok).length}catch(e){}
+ const f=flFirstDay(),days=f?Math.floor((today()-fromIso(f))/864e5):0;
+ return {lvl:g.lvl||1,bs,run:c?c.run:0,wk:c&&c.cur.k==='ok'?strMon(0):null,g:c?c.cur.g:2,att,link:k?k.status:null,acad:co?co.acad:'',
+  belt:co&&co.belt?co.belt+'|'+co.stripes:null,ev:co?co.ev:{},tasks:co?co.tasks.map(t=>t.id):[],taskL:co?co.tasks:[],mo:FL_MONTHS.filter(m=>days>=m*30).pop()||0}}
+function flPush(e){const st=flS();e.id=e.k+':'+(e.key||'')+':'+Date.now().toString(36);e.at=iso(today());if(st.q.some(x=>x.k===e.k&&x.key===e.key))return;st.q.push(e)}
+function flDetect(){if(flOff())return;const st=flS();let F;try{F=flFacts()}catch(e){return}const b=st.b;
+ if(!b){st.b=JSON.parse(JSON.stringify(F));save();return}
+ if(F.lvl>b.lvl)flPush({k:'lvl',key:F.lvl,n:F.lvl});
+ F.bs.filter(x=>!b.bs.includes(x)).forEach(x=>flPush({k:'badge',key:x}));
+ if(F.run>b.run){const m=FL_STREAK.filter(x=>x<=F.run&&x>b.run).pop();if(m)flPush({k:'streak',key:m,n:m,g:F.g})}
+ if(F.wk&&F.wk!==b.wk&&!(F.run>b.run&&FL_STREAK.includes(F.run)))flPush({k:'week',key:F.wk,g:F.g});
+ if(F.att>b.att)flPush({k:'att',key:F.att,n:F.att-b.att});
+ if(F.link==='vinculado'&&b.link!=='vinculado')flPush({k:'link',key:F.acad,acad:F.acad});
+ if(F.belt&&b.belt&&F.belt!==b.belt){const [bt,sp]=F.belt.split('|');flPush({k:'belt',key:F.belt,belt:bt,st:+sp})}
+ Object.keys(F.ev||{}).forEach(ym=>{if(JSON.stringify(F.ev[ym])!==JSON.stringify((b.ev||{})[ym]))flPush({k:'eval',key:ym,ym,ev:F.ev[ym]})});
+ F.taskL.filter(t=>!(b.tasks||[]).includes(t.id)).forEach(t=>flPush({k:'task',key:t.id,title:t.title,due:t.due}));
+ if(F.mo>b.mo)flPush({k:'month',key:F.mo,n:F.mo});
+ st.b=JSON.parse(JSON.stringify(F));
+ const lim=iso(addD(today(),-FL_DAYS));st.q=st.q.filter(x=>x.at>=lim).sort((x,y)=>FL_K[x.k].p-FL_K[y.k].p);save()}
+function flBusy(){return !!(COVER||S.acctOpen||(typeof SC!=='undefined'&&SC.on)||S.trun||(S.play&&S.play.open)||S.qzRun||S.qzHub||S.strOpen||S.karmaOpen||S.pedit||S.fbOpen||S.skOpen||S.tourOn||S.confirmNew||S.view==='ck'||(typeof needZone==='function'&&S.tab==='hoy'&&S.ckEdit))}
+function flCur(){const st=flS();return (!flOff()&&S.flOpen&&st.q.length)?st.q[0]:null}
+function flTxt(e){const nm=x=>esc(x||'');
+ switch(e.k){
+ case 'lvl':{const A=animOf(S.a);return {kk:L('Nuevo nivel','Level up'),t:L(`Has subido a nivel ${e.n}`,`You reached level ${e.n}`),b:`${esc(T(rankOf(e.n)))} · ${esc(T(A.n))}. ${L('Sigue a tu ritmo: cuenta lo que haces, no lo que te machacas.','Keep your pace: what counts is showing up, not grinding.')}`}}
+ case 'badge':{const B=BADGES.find(x=>x.k===e.key);return {kk:L('Insignia','Badge'),t:B?esc(T(B.n)):L('Insignia nueva','New badge'),b:B?esc(T(B.d)):''}}
+ case 'streak':return {kk:L('Racha','Streak'),t:L(`${e.n} semanas seguidas`,`${e.n} weeks in a row`),b:L(`Cumpliendo tu objetivo de ${e.g} días por semana. La constancia es lo que más te hace mejorar en BJJ.`,`Hitting your ${e.g}-day weekly goal. Consistency is what improves your BJJ most.`)};
+ case 'week':return {kk:L('Esta semana','This week'),t:L('Objetivo de la semana cumplido','Weekly goal done'),b:L(`${e.g} de ${e.g} días. Lo que hagas de más es extra: descansar también cuenta.`,`${e.g} of ${e.g} days. Anything more is a bonus: rest counts too.`)};
+ case 'att':return {kk:L('Tu profe','Your coach'),t:L(`Ha validado ${e.n} clase${e.n===1?'':'s'}`,`Validated ${e.n} class${e.n===1?'':'es'}`),b:L('Ya cuentan para tu racha, tu nivel y tu progreso.','They now count towards your streak, level and progress.')};
+ case 'link':return {kk:L('Tu academia','Your academy'),t:L(`Ya eres parte de ${nm(e.acad)||'tu academia'}`,`You are now part of ${nm(e.acad)||'your academy'}`),b:L('Tu profe ha aceptado tu solicitud. A partir de ahora verás aquí sus validaciones, evaluaciones y tareas.','Your coach accepted your request. From now on you will see their validations, reviews and tasks here.')};
+ case 'belt':return {kk:L('Tu profe','Your coach'),t:L('¡Nuevo grado!','New rank!'),b:L(`Cinturón ${esc(T(BELT[e.belt]||{es:e.belt,en:e.belt})).toLowerCase()}${e.st?` · ${e.st} grado${e.st===1?'':'s'}`:''}. Ganado en el tatami.`,`${esc(T(BELT[e.belt]||{es:e.belt,en:e.belt}))} belt${e.st?` · ${e.st} stripe${e.st===1?'':'s'}`:''}. Earned on the mat.`)};
+ case 'eval':{const v=SC_CRIT.map(([c,es,en])=>[es,en,e.ev[c]]).filter(x=>x[2]),av=v.length?v.reduce((a,x)=>a+x[2],0)/v.length:0,top=v.slice().sort((a,b)=>b[2]-a[2])[0];
+  const [y,m]=String(e.ym).split('-'),mes=typeof scMN==='function'?scMN()[+m-1]:e.ym;
+  return {kk:L('Tu profe','Your coach'),t:L(`Ha evaluado tu ${String(mes).toLowerCase()}`,`Reviewed your ${mes}`),b:`${L('Media','Average')} <b>${av.toFixed(1).replace('.',',')}</b>/5${top?` · ${L('lo mejor','best')}: ${esc(L(top[0],top[1]))}`:''}`,
+   d:`<ul class="fl63-ev">${v.map(x=>`<li><span>${esc(L(x[0],x[1]))}</span><i style="--v:${x[2]/5}"></i><b>${x[2]}</b></li>`).join('')}</ul>`}}
+ case 'task':return {kk:L('Tu profe','Your coach'),t:L('Te ha mandado una tarea','Sent you a task'),b:`<b>${nm(e.title)}</b>${e.due?` · ${L('para el','due')} ${fromIso(e.due).getDate()}/${fromIso(e.due).getMonth()+1}`:''}`};
+ case 'month':return {kk:L('Hito','Milestone'),t:e.n===12?L('1 año entrenando','1 year training'):L(`${e.n} ${e.n===1?'mes':'meses'} entrenando`,`${e.n} month${e.n===1?'':'s'} training`),b:L('Es justo cuando más gente lo deja, y tú sigues aquí. Oss.','That is exactly when most people quit, and you are still here. Oss.')};
+ }return {kk:'',t:'',b:''}}
+function flHTML(){const e=flCur();if(!e)return '';const K=FL_K[e.k],x=flTxt(e),n=flS().q.length,left=Math.min(n,FL_MAX-FLS+1),img=e.k==='lvl'&&ANIM_IMG[S.a.anim];
+ const when=e.at===iso(today())?L('Hoy','Today'):L('Hace unos días','A few days ago');
+ return `<div class="modal fl63 k-${e.k}" role="dialog" aria-modal="true" aria-labelledby="fl-t"><button class="mbg" data-act="fl-next" aria-label="${L('Cerrar','Close')}"></button>
+<div class="sheet fl63c" style="--fc:${K.c}"><i class="fl63-sh" aria-hidden="true"></i>${K.cel?`<div class="conf" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="--i:${i}"></i>`).join('')}</div>`:''}
+<div class="fl63-top"><span class="fl63-ic">${ic(K.ic)}</span><span class="fl63-k">${x.kk} · ${when}</span>${left>1?`<span class="fl63-n">1/${left}</span>`:''}</div>
+${img?`<div class="fl63-av" style="background-image:url('${img}')"></div>`:''}<h2 id="fl-t">${x.t}</h2><p class="fl63-b">${x.b}</p>${x.d||''}
+<div class="fl63-a"><button class="cta" data-act="fl-next">${left>1?L('Siguiente','Next'):L('¡Oss!','Oss!')}</button>${['eval','lvl','badge','month','streak'].includes(e.k)?`<button class="link fl63-go" data-act="fl-go">${L('Ver mi progreso','See my progress')}</button>`:''}</div></div></div>`}
+function flSchedule(){if(FLT||flOff()||S.flOpen||FLS>=FL_MAX||!flS().q.length)return;FLT=setTimeout(()=>{FLT=null;if(flBusy()||S.lvlUp||document.querySelector('#app .modal')){flSchedule();return}
+ S.flOpen=true;FLS++;render();try{if(FL_K[flS().q[0].k].cel&&navigator.vibrate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)navigator.vibrate([18,40,18])}catch(e){}},1200)}
+function flNext(go){const st=flS();st.q.shift();S.flOpen=false;if(go){S.tab='prog';S.view=null}save();render();if(st.q.length&&FLS<FL_MAX)setTimeout(()=>{if(!flBusy()){S.flOpen=true;FLS++;render()}else flSchedule()},go?2500:450)}
+/* El aviso de nivel antiguo pasa a ser una tarjeta más */
+const _lvl63=lvlUpHTML;lvlUpHTML=function(){if(S.lvlUp&&!window.__ossNoFlash){S.lvlUp=null}return _lvl63()};
+const _ov63=overlays;overlays=function(){const o=_ov63();if(!S.flOpen)return o;if(/class="(modal|trun|sheet)/.test(o)||flBusy()){S.flOpen=false;FLS=Math.max(0,FLS-1);flSchedule();return o}return o+flHTML()};
+const _render63=render;render=function(){_render63();if(!flOff()&&!S.flOpen){flDetect();flSchedule()}};
+const _act63=act26;act26=function(t,act,v){if(act==='fl-next'){flNext(false);return true}if(act==='fl-go'){flNext(true);return true}return _act63(t,act,v)};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v63css">#app .modal.fl63{z-index:9998;background:rgb(4 6 9 / .72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);align-items:center;padding:20px}
+#app .fl63c{position:relative;overflow:hidden;width:100%;max-width:400px;border-radius:22px;padding:20px 20px 18px;background:radial-gradient(130% 70% at 50% 0%,color-mix(in srgb,var(--fc) 22%,rgb(22 25 29)),rgb(22 25 29) 70%);color:rgb(238 240 241);box-shadow:0 0 0 1.5px var(--fc),0 0 28px color-mix(in srgb,var(--fc) 45%,transparent),0 24px 60px rgb(0 0 0 / .55);animation:fl63in .55s cubic-bezier(.2,1.25,.35,1) both;transform-origin:50% 80%}
+@keyframes fl63in{from{opacity:0;transform:perspective(700px) translateY(40px) rotateX(22deg) scale(.86)}}
+#app .fl63-sh{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgb(255 255 255 / .14) 50%,transparent 65%);transform:translateX(-110%);animation:fl63sh 1.3s .35s ease-out forwards}
+@keyframes fl63sh{to{transform:translateX(110%)}}
+#app .fl63-top{position:relative;display:flex;align-items:center;gap:10px;margin-bottom:12px}
+#app .fl63-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--fc) 22%,transparent);color:var(--fc);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fc) 55%,transparent);animation:fl63pop .5s .25s cubic-bezier(.2,1.6,.4,1) both}
+#app .fl63-ic svg{width:22px;height:22px}
+@keyframes fl63pop{from{transform:scale(.3);opacity:0}}
+#app .fl63-k{flex:1;font:800 11.5px/1.2 Outfit,Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--fc)}
+#app .fl63-n{font:700 12px Inter,sans-serif;color:rgb(160 170 180);padding:3px 8px;border-radius:99px;background:rgb(255 255 255 / .07)}
+#app .fl63c h2{position:relative;margin:0 0 6px;font:800 27px/1.12 Outfit,Montserrat,sans-serif;letter-spacing:-.01em;color:rgb(255 255 255)}
+#app .fl63-b{position:relative;margin:0 0 14px;font-size:15px;line-height:1.5;color:rgb(205 212 220)}
+#app .fl63-b b{color:rgb(255 255 255)}
+#app .fl63-av{width:96px;height:96px;margin:2px auto 12px;border-radius:50%;background:center 25%/cover;box-shadow:0 0 0 3px var(--fc),0 0 30px color-mix(in srgb,var(--fc) 60%,transparent);animation:fl63pop .6s .2s cubic-bezier(.2,1.5,.4,1) both}
+#app .k-lvl .fl63c{text-align:center}#app .k-lvl .fl63-top{justify-content:center}#app .k-lvl .fl63-k{flex:0 1 auto}
+#app .fl63-ev{position:relative;list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
+#app .fl63-ev li{display:grid;grid-template-columns:92px 1fr 18px;align-items:center;gap:8px;font-size:13px;color:rgb(205 212 220)}
+#app .fl63-ev i{height:7px;border-radius:9px;background:rgb(255 255 255 / .08);position:relative;overflow:hidden}
+#app .fl63-ev i::after{content:"";position:absolute;inset:0;width:calc(var(--v) * 100%);border-radius:9px;background:var(--fc);box-shadow:0 0 10px var(--fc);animation:fl63bar .9s .45s cubic-bezier(.2,.9,.2,1) both}
+@keyframes fl63bar{from{width:0}}
+#app .fl63-ev b{text-align:right;color:rgb(255 255 255)}
+#app .fl63-a{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px}#app .fl63-a .cta{width:100%;margin:0}
+#app .fl63-go{color:rgb(205 212 220);font-weight:700;text-decoration:underline;min-height:40px}
+@media (prefers-reduced-motion:reduce){#app .fl63c,#app .fl63-sh,#app .fl63-ic,#app .fl63-av,#app .fl63-ev i::after{animation:none}#app .fl63-sh{display:none}}
+</style>
 <style id="v62css">#app .str62-b{display:inline;min-height:0;height:auto;padding:0;font-size:inherit;font-weight:700;text-decoration:underline}.s62 h2{margin:0 0 10px}.s62-n{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}.s62-n div{border-radius:12px;background:rgb(127 127 127 / .12);padding:10px;text-align:center}.s62-n b{display:block;font-size:26px;line-height:1.1}.s62-n span{font-size:12px;opacity:.8}.s62-wk{list-style:none;display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:0 0 14px;padding:0}.s62-w{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px}.s62-w i{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;font-style:normal;font-size:14px;border:2px solid rgb(127 127 127 / .35)}.s62-ok i{background:rgb(255 140 50 / .18);border-color:rgb(230 110 30)}.s62-fz i{background:rgb(90 160 230 / .18);border-color:rgb(70 140 220)}.s62-jok i{border-color:rgb(150 110 220)}.s62-miss i{border-style:dashed}.s62-cur i{border-color:currentColor;font-weight:700}.s62 .seg3 button{font-size:13px}.s62 .s62-fz{display:grid;grid-template-columns:1fr 1fr}</style>
 <style id="v61css">.chk61-steps{margin:10px 0 18px;padding-left:20px;line-height:1.5;color:rgb(205 212 226)}.chk61-steps li{margin:0 0 8px}.chk61-mail{word-break:break-all}.sc61-sent{display:flex;flex-direction:column;gap:4px;margin:8px 0 14px;padding:12px 14px;border-radius:12px;background:rgb(225 245 233);color:rgb(20 70 40);font-size:14px;line-height:1.45}</style>
 <style id="v60css">
