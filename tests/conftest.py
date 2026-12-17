@@ -94,6 +94,9 @@ class App:
             pg.wait_for_timeout(300)
             pg.click(f'[data-act="o1"][data-k="modal"][data-v="{P["modal"]}"]')
         pg.click(f'[data-act="o1"][data-k="belt"][data-v="{P["belt"]}"]')
+        if not pg.locator('[data-act="o1ge"]').count() and not pg.locator('[data-act="o1bjj"]').count():
+            pg.click('[data-act="o1ge-off"]')  # sin academia: «Entreno por mi cuenta»
+            pg.wait_for_timeout(150)
         for d in P['bjj']:
             if pg.locator('[data-act="o1ge"]').count():
                 pg.evaluate("d=>{const b=[...document.querySelectorAll('[data-act=o1ge]')]"

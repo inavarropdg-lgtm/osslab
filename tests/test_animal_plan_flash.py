@@ -34,7 +34,10 @@ def test_presentacion_del_plan(app):
     app.onboarding()
     app.ev("(()=>{window.__ossNoFlash=0;S.ob={step:'p4'};S.phaseApp=false;act26(null,'o-start')})()")
     pg.wait_for_timeout(500)
-    assert pg.locator('#pl66.car68').count() == 1, 'Al terminar el cuestionario se presenta el plan en carrusel'
+    assert pg.locator('#pl66').count() == 0, 'No sale encima de «Tus datos»'
+    app.ev("(()=>{S.phaseApp=true;S.acctOpen=false;COVER=false;render()})()")
+    pg.wait_for_timeout(800)
+    assert pg.locator('#pl66.car68').count() == 1, 'Ya dentro de la app se presenta el plan en carrusel'
     assert pg.locator('#pl66 .c68-card').count() == 6
     assert pg.inner_text('#pl66 .c68-c') == '1/6'
     pg.wait_for_timeout(3000)
