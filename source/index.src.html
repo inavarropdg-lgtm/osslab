@@ -12480,7 +12480,7 @@ function cmpTick(){if(window.__ossNoFlash||flOff())return;const n=cmpTotal();if(
    paso, estrellándose); las de una sola respuesta pasan solas al contestar; las de varias, con «Siguiente».
    Al elegir, la opción se ilumina y suelta chispas. La lógica y los datos del cuestionario no cambian. */
 const DK={dir:'r',prev:{},key:'',t:null};
-const DK_MULTI=['o1bjj','o1fis','o1day','o2goal','o3sit','o3why','o1ge','o1ge-off','join-open'];
+const DK_MULTI=['o1bjj','o1fis','o1day','o2goal','o3s','o3w','o3p','o1ge','o1ge-off','join-open'];
 function dkOn(){return !window.__ossNoFlash&&inOnboarding()&&['p1','p2','p3'].includes(S.ob.step)}
 function dkIdx(){const o=S.ob;o.ci=o.ci||{};return o.ci[o.step]||0}
 function dkBuild(){if(!dkOn())return;const scr=document.querySelector('#app .scr');const first=scr&&scr.querySelector('p.sub');if(!first)return;const host=first.parentElement;if(host.querySelector('.dk65'))return;
@@ -12845,7 +12845,7 @@ function belt72Sfx(fast){const k=fast?.62:1;try{SFX.play('swoosh');setTimeout(()
 /* La intro sale SIEMPRE al cargar la app, salvo que haya sesión abierta (cuenta iniciada o plan ya hecho).
    Termina en una pantalla fija con «Comenzar» (empieza el cuestionario) y «Ya tengo cuenta».
    Con sesión abierta solo se ve el flash corto del cinturón. Mismo fondo de foto que la portada. */
-function sessOpen(){try{if(typeof uid==='function'&&uid())return true}catch(e){}return !!(S&&S.phaseApp&&S.a)}
+function sessOpen(){try{if(typeof uid==='function'&&uid())return true}catch(e){}return !!(S&&((S.phaseApp&&S.a)||(S.ob&&S.ob.step&&S.ob.step!=='p1')))}
 function intro73Slides(){return [
   {k:'logo',belt:1,ms:4600,h:belt72()},
   {k:'a',h:`<p class="pl66-k">${L('Tu coach de BJJ 360','Your 360 BJJ coach')}</p><h2>${L('Técnica + físico','Technique + strength')}</h2><p class="pl66-s">${L('Un plan para entrenar fuera del tatami y rendir dentro.','A plan to train off the mat and perform on it.')}</p>`},
@@ -12872,6 +12872,17 @@ const _obP1v74=obP1v40;obP1v40=function(){const d=obD(),k=myLink(),cls=k?(acadCl
  if(k&&!cls.length&&!d.geOff){d.geOff=true;let h;try{h=_obP1v74()}finally{d.geOff=false}
   return h.replace(/(<p class="sub">[^<]*(?:¿Qué días vas a BJJ\?|Which days do you go to BJJ\?)<\/p>)(<button class="link ge52-x"[^>]*>[^<]*<\/button>|<div class="ab54">[\s\S]*?<\/div>)?/,`$1${acadBlock()}<p class="small obh">${L('Tu academia aún no ha publicado su horario: marca los días que vas a clase.','Your academy has not published its timetable yet: mark the days you go to class.')}</p>`)}
  return _obP1v74()};
+
+
+/* ================= v75 · Repaso de flujos ================= */
+/* 1) La presentación del plan sale cuando ya estás dentro de la app (después de «Tus datos»), no encima del formulario;
+      si eres cinturón blanco, va antes de «Tus primeros 90 días» (que queda debajo y se ve al cerrar el carrusel).
+   2) Las tarjetas de novedades, el avatar y los avisos esperan a que terminen la intro, el flash, la presentación
+      del plan o la tarjeta del animal: nada se apila. */
+const _flBusy75=flBusy;flBusy=function(){return _flBusy75()||!!document.querySelector('#sp65,#in67,#pl66,#an66')};
+const _act75=act26;act26=function(t,act,v){if(act==='o-start'&&fxOn()){S.plan75=1;window.__plan75=1;const keep=plan66;plan66=function(){};try{return _act75(t,act,v)}finally{setTimeout(()=>{plan66=keep;plan75Try()},200)}}return _act75(t,act,v)};
+function plan75Try(){if(!S.plan75||!fxOn())return;const i90=S.i90UI&&S.i90UI.v==='intro';if(!S.phaseApp||!S.a||S.acctOpen||COVER||document.querySelector('[data-af="name"],#pl66,#sp65,#in67')||(!i90&&document.querySelector('#app .modal')))return;S.plan75=0;save();setTimeout(()=>plan66(),350)}
+const _render75=render;render=function(){_render75();if(S.plan75)setTimeout(plan75Try,60)};
 
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
