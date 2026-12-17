@@ -12954,12 +12954,71 @@ const _render76=render;render=function(){_render76();try{pb76()}catch(e){console
 const _act76=act26;act26=function(t,act,v){if(act==='pb76'){S.pb76=v||null;render();window.scrollTo(0,0);try{SFX.play(v?'swoosh':'tick')}catch(e){}return true}
  if(act==='pseg'&&v!=='all')S.pb76=null;return _act76(t,act,v)};
 
+
+/* ================= v77 · Bloque «Plan por semanas»: las 12 semanas, una a una ================= */
+/* Línea de tiempo de 12 semanas. Cada semana dice qué objetivo cumples: en técnica (drill → sparring posicional →
+   rolls de la cadena de su bloque), en físico (fase, descargas) y los hitos de las semanas 4, 8 y 12. Las semanas
+   pasadas muestran lo que hiciste (sesiones y clases) y la actual va marcada. Toca una semana para ver el detalle. */
+const ST77=[{k:'drill',ic:'Repeat',es:'Drill',en:'Drill',oe:'Aprende la cadena con drill',oen:'Learn the chain with drills'},
+ {k:'pos',ic:'Swords',es:'Sparring posicional',en:'Positional sparring',oe:'Pruébala en sparring posicional',oen:'Test it in positional sparring'},
+ {k:'roll',ic:'Flame',es:'Rolls',en:'Rolls',oe:'Que te salga en rolls',oen:'Make it work in rolls'}];
+function wk77Mon(w){const st=S.start?fromIso(S.start):monOf(today());return iso(addD(monOf(st),(w-(S.startWeek||1))*7))}
+function sem77(){if(!S.a)return '';const b=build(),cw=curWeek(),A=animOf(S.a),adv=['azul','morado','marron','negro'].includes(S.a.belt),open=S.wk77==null?cw:S.wk77;
+ const ses=S.log.ses||[];let mat=[];try{mat=matRaw()}catch(e){mat=S.log.mat||[]}
+ const PHC={p1:'c-cy',p2:'c-or',p3:'c-gd'};
+ const rows=Array.from({length:12},(_,i)=>{const w=i+1,ph=phase(w),bi=Math.floor(i/3),stg=ST77[i%3],fs=fSitFor(bi,w>cw),sit=fs.sit,isSt=sit==='est1'||sit==='est2';
+  const ids=chainFor(sit,adv).filter(id=>techById(id)),chain=ids.map(id=>T(techById(id).n));
+  const tecLbl=isSt?`${L('Estilo','Style')} ${A?T(A.n):''}`:`${L('Defensa','Defence')} · ${T(SIT[sit]||{es:'',en:''})}`;
+  const mon=wk77Mon(w),nS=ses.filter(x=>wkMon(x.date)===mon).length,nM=mat.filter(x=>x.date&&wkMon(String(x.date).slice(0,10))===mon).length,goal=b.n||2;
+  const past=w<cw,now=w===cw,done=past&&nS>=goal;
+  const tObj=`${L(stg.oe,stg.oen)}: ${esc(chain[0]||tecLbl)}${chain.length>1?' → …':''}`,obj=ph.dl?`${ph.ms===3?L('Hito final','Final milestone'):L(`Descarga e hito ${ph.ms}`,`Deload and milestone ${ph.ms}`)} · ${tObj}`:tObj;
+  const pct=Math.min(100,Math.round(100*nS/goal));
+  const det=w===open?`<div class="w77-d">
+<div class="w77-r"><span class="w77-ic c-or">${ic(isSt?'Swords':'ShieldCheck')}</span><div><b>${L('Técnica','Technique')} · ${esc(tecLbl)}</b><small>${esc(L(stg.es,stg.en))+' · '+L(`semana ${i%3+1} de 3 del bloque`,`week ${i%3+1} of 3 of the block`)}${ph.dl?' · '+L('con menos carga','lighter load'):''}</small>
+<p class="w77-ch">${ids.map(id=>`<button class="fbtch" data-act="tec-open" data-v="${id}">${esc(T(techById(id).n))}</button>`).join('<span class="fbar" aria-hidden="true">→</span>')}</p></div></div>
+<div class="w77-r"><span class="w77-ic c-gr">${ic('Dumbbell')}</span><div><b>${L('Físico','Strength')} · ${esc(ph.name)}</b><small>${esc(ph.desc)}</small><small>${goal} ${L(goal===1?'sesión':'sesiones',goal===1?'session':'sessions')} ${L('de físico','of strength')} · ${(S.a.days||[]).length} ${L('días de BJJ','BJJ days')}</small></div></div>
+${ph.test?`<div class="w77-r"><span class="w77-ic c-vi">${ic('Trophy')}</span><div><b>${ph.ms===3?L('Hito final','Final milestone'):L(`Hito ${ph.ms}`,`Milestone ${ph.ms}`)}</b><small>${L('Repite tus tests de la semana 0 y compara.','Repeat your week-0 tests and compare.')}</small></div></div>`:''}
+${past||now?`<div class="w77-r"><span class="w77-ic c-cy">${ic('Check')}</span><div><b>${L('Lo que llevas','What you did')}</b><small>${nS}/${goal} ${L('sesiones de físico','strength sessions')} · ${nM} ${L(nM===1?'clase':'clases',nM===1?'class':'classes')}</small><div class="w77-p"><i style="width:${pct}%"></i></div></div></div>`:''}</div>`:'';
+  return `<li class="w77 ${PHC[ph.k]}${now?' now':''}${past?' past':''}${done?' done':''}${ph.dl?' dl':''}${w===open?' open':''}">
+<button class="w77-h" data-act="wk77" data-v="${w}" aria-expanded="${w===open}"><span class="w77-n">${done?ic('Check'):w}</span><span class="w77-t"><span class="w77-k">${L('Semana','Week')} ${w} · ${esc(ph.dl?ph.name:phase(w).name)}${now?` · <b>${L('ahora','now')}</b>`:''}</span><span class="w77-o">${obj}</span></span>${ph.test?`<span class="w77-ms">${ic('Trophy')}</span>`:''}<span class="w77-tag">${ph.dl?L('Descarga','Deload'):esc(L(stg.es,stg.en))}</span></button>${det}</li>`}).join('');
+ const legend=`<div class="w77-lg"><span class="c-cy"><i></i>${L('Base','Base')} 1–4</span><span class="c-or"><i></i>${L('Construcción','Build')} 5–8</span><span class="c-gd"><i></i>${L('Específico','Specific')} 9–12</span></div>`;
+ return `<section class="w77s"><p class="small">${L('Cada semana tiene un objetivo. En técnica, cada bloque de 3 semanas va de drill a sparring posicional y a rolls. En las semanas 4, 8 y 12 bajas carga y mides tu mejora.','Each week has a goal. In technique, each 3-week block goes from drills to positional sparring to rolls. In weeks 4, 8 and 12 you deload and measure your progress.')}</p>${legend}<ol class="w77l">${rows}</ol></section>`}
+const _pb76x=pb76;pb76=function(){_pb76x();if(S.pb76!=='sem')return;const body=document.querySelector('#app .pb76-body');if(!body||body.querySelector('.w77s'))return;
+ const keep=[...body.querySelectorAll('.pb76-pg')];[...body.children].forEach(n=>{if(!n.matches('.pb76-h,.pb76-pg'))n.remove()});
+ const h=body.querySelector('.pb76-h');if(h)h.insertAdjacentHTML('afterend',sem77());};
+const _act77=act26;act26=function(t,act,v){if(act==='wk77'){const w=+v;S.wk77=(S.wk77==null?curWeek():S.wk77)===w?0:w;render();try{SFX.play('tick')}catch(e){}return true}return _act77(t,act,v)};
+const _pb76s=pb76Sub;pb76Sub=function(k){if(k==='sem'){try{const cw=curWeek(),ph=phase(cw);return L(`Semana ${cw} de 12 · objetivo de cada semana`,`Week ${cw} of 12 · each week’s goal`)}catch(e){}}return _pb76s(k)};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v77css">#app .w77-lg{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 12px;font:700 12px Inter,sans-serif;color:rgb(210 213 215)}#app .w77-lg span{display:inline-flex;align-items:center;gap:6px}#app .w77-lg i{width:10px;height:10px;border-radius:50%;background:var(--pc);box-shadow:0 0 8px var(--pc)}
+#app .w77l{list-style:none;margin:0;padding:0 0 0 6px;position:relative}
+#app .w77l::before{content:"";position:absolute;left:24px;top:18px;bottom:18px;width:3px;border-radius:3px;background:linear-gradient(180deg,rgb(34 193 241) 0%,rgb(34 193 241) 30%,rgb(255 140 60) 36%,rgb(255 140 60) 64%,rgb(232 180 40) 70%)}
+#app .w77{position:relative;margin:0 0 10px}
+#app .w77-h{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 0;border:0;background:none;text-align:left;cursor:pointer;color:inherit}
+#app .w77-n{position:relative;z-index:1;flex:0 0 38px;height:38px;border-radius:50%;display:grid;place-items:center;font:900 16px Outfit,sans-serif;background:rgb(10 11 13);color:rgb(235 236 237);box-shadow:0 0 0 2.5px var(--pc)}
+#app .w77-n svg{width:18px;height:18px}
+#app .w77.past .w77-n{background:color-mix(in srgb,var(--pc) 30%,rgb(10 11 13))}#app .w77.done .w77-n{background:var(--pc);color:rgb(10 11 13)}
+#app .w77.now .w77-n{background:linear-gradient(160deg,rgb(251 251 251),rgb(207 211 213));color:rgb(10 11 13);box-shadow:0 0 0 3px var(--pc),0 0 18px var(--pc);animation:w77pulse 2s ease-in-out infinite}
+@keyframes w77pulse{50%{box-shadow:0 0 0 3px var(--pc),0 0 30px var(--pc)}}
+#app .w77-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:linear-gradient(160deg,rgb(251 251 251 / .97),rgb(215 218 220 / .97));color:rgb(10 11 13);box-shadow:inset 3px 0 0 var(--pc)}
+#app .w77.now .w77-t{box-shadow:inset 3px 0 0 var(--pc),0 0 0 1.5px var(--pc),0 0 18px color-mix(in srgb,var(--pc) 35%,transparent)}
+#app .w77-k{font:800 11.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb,var(--pc) 70%,rgb(10 11 13))}
+#app .w77-o{font:800 15px/1.3 Outfit,Inter,sans-serif}
+#app .w77-tag{display:none}
+#app .w77-ms{position:absolute;right:10px;top:16px;color:rgb(214 160 30)}#app .w77-ms svg{width:20px;height:20px}
+#app .w77-d{margin:-2px 0 4px 50px;padding:12px;border-radius:0 0 14px 14px;background:rgb(255 255 255 / .06);display:grid;gap:10px;animation:dk65r .35s cubic-bezier(.16,1.2,.3,1) both}
+#app .w77-r{display:flex;gap:10px}#app .w77-r>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#app .w77-r b{font-size:14px;color:rgb(242 243 243)}#app .w77-r small{font-size:12.5px;line-height:1.4;color:rgb(194 199 202)}
+#app .w77-ic{flex:0 0 32px;height:32px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--pc) 22%,transparent);color:var(--pc)}#app .w77-ic svg{width:18px;height:18px}
+#app .w77-ch{margin:6px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+#app .w77-p{height:7px;border-radius:9px;background:rgb(255 255 255 / .1);overflow:hidden;margin-top:6px}#app .w77-p i{display:block;height:100%;border-radius:9px;background:rgb(34 193 241);box-shadow:0 0 8px rgb(34 193 241)}
+@media (prefers-reduced-motion:reduce){#app .w77.now .w77-n,#app .w77-d{animation:none}}
+</style>
 <style id="v76css">#app .pb76{margin-top:6px}
 #app .pb76-k{margin:8px 2px 10px;font:800 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:rgb(127 219 255)}
 #app .pb76-g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -12971,7 +13030,7 @@ if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.r
 #app .pb76-i svg{width:26px;height:26px}
 #app .pb76-b b{font:900 19px/1.1 Outfit,Montserrat,sans-serif}
 #app .pb76-b small{font:600 12.5px/1.3 Inter,sans-serif;color:rgb(39 43 48)}
-#app .c-cy{--pc:rgb(34 193 241)}#app .c-or{--pc:rgb(255 140 60)}#app .c-gr{--pc:rgb(52 199 120)}#app .c-vi{--pc:rgb(34 193 241)}
+#app .c-cy{--pc:rgb(34 193 241)}#app .c-or{--pc:rgb(255 140 60)}#app .c-gr{--pc:rgb(52 199 120)}#app .c-vi{--pc:rgb(34 193 241)}#app .c-gd{--pc:rgb(232 180 40)}
 #app .pb76-mini{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
 #app .pb76-m{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:14px;border:0;background:rgb(255 255 255 / .06);color:rgb(210 213 215);font:700 11px/1.15 Inter,sans-serif;text-align:center;cursor:pointer;box-shadow:inset 0 0 0 1px rgb(255 255 255 / .1)}
 #app .pb76-m svg{width:20px;height:20px;color:var(--pc)}
