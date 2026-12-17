@@ -12884,12 +12884,73 @@ const _act75=act26;act26=function(t,act,v){if(act==='o-start'&&fxOn()){S.plan75=
 function plan75Try(){if(!S.plan75||!fxOn())return;const i90=S.i90UI&&S.i90UI.v==='intro';if(!S.phaseApp||!S.a||S.acctOpen||COVER||document.querySelector('[data-af="name"],#pl66,#sp65,#in67')||(!i90&&document.querySelector('#app .modal')))return;S.plan75=0;save();setTimeout(()=>plan66(),350)}
 const _render75=render;render=function(){_render75();if(S.plan75)setTimeout(plan75Try,60)};
 
+
+/* ================= v76 · Plan: «12 semanas» primero y en 4 bloques ================= */
+/* La vista de 12 semanas se ordena en 4 bloques en cuadrícula (2×2): Objetivos, Tu técnica, Plan por semanas y
+   Plan de juego. Todo su contenido está dentro de su bloque; al tocar uno se abre (con los otros 3 arriba para
+   cambiar y «4 bloques» para volver). «12 semanas» es la primera pestaña y la que se abre por defecto. */
+const PB76=[['obj','Target',{es:'Objetivos',en:'Goals'},'c-cy'],['tec','Swords',{es:'Tu técnica',en:'Your technique'},'c-or'],['sem','Calendar',{es:'Plan por semanas',en:'Week by week'},'c-gr'],['juego','ClipboardList',{es:'Plan de juego',en:'Game plan'},'c-vi']];
+planSeg=function(){const s=S.planSeg||'all',tabs=[['all',L('12 semanas','12 weeks')],['week',L('Esta semana','This week')],['hist',L('Mis sesiones','My sessions')],['ex',L('Ejercicios','Exercises')]];
+ return `<div class="pseg ps55" role="tablist" aria-label="${L('Vistas del plan','Plan views')}">${tabs.map(([k,l])=>`<button role="tab" data-act="pseg" data-v="${k}" aria-selected="${s===k}">${l}</button>`).join('')}</div>`};
+const _plan76=planTab;planTab=function(){if(!S.planSeg)S.planSeg='all';return _plan76()};
+function pb76Sub(k){try{const a=S.a||{},A=animOf(a),cw=curWeek(),ph=phase(cw);
+ if(k==='obj')return L('Qué vas a conseguir y tus hitos','What you will achieve and your milestones');
+ if(k==='tec')return A?L(`7 técnicas · estilo ${T(A.n)}`,`7 techniques · ${T(A.n)} style`):L('Tus técnicas y bloques','Your techniques and blocks');
+ if(k==='sem')return L(`Semana ${cw} de 12 · ${ph.name}`,`Week ${cw} of 12 · ${ph.name}`);
+ if(k==='juego')return L('Plan A, plan B y marcador','Plan A, plan B and score')}catch(e){}return ''}
+function pb76(){if(S.tab!=='plan'||S.view||(S.planSeg||'all')!=='all')return;const sg=document.querySelector('#app .pad>.pseg');const pad=sg&&sg.parentElement;if(!pad||pad.querySelector('.pb76'))return;
+ const kids=[...pad.children].filter(e=>!e.matches('.pseg'));if(!kids.length)return;
+ const box={obj:[],tec:[],sem:[],juego:[]},rest=[];
+ const prowOf=txt=>[...pad.querySelectorAll('details.prow')].find(d=>(d.querySelector('summary')||d).textContent.includes(txt));
+ const ao=pad.querySelector('.ao50');
+ if(ao){const ks=[...ao.children];let cur='obj';const oA=document.createElement('section'),tA=document.createElement('section');oA.className=tA.className=ao.className;
+  ks.forEach(n=>{if(n.matches('.ao50-k')&&/7|técnicas|techniques/i.test(n.textContent))cur='tec';(cur==='obj'?oA:tA).appendChild(n)});box.obj.push(oA);box.tec.push(tA);ao.remove()}
+ const hs=[...pad.querySelectorAll('.section-h')];
+ hs.forEach(h=>{const t=h.textContent,k=/4 bloques|4 blocks|Técnica|Technique/i.test(t)?'tec':/12 semanas|12-week|12 weeks/i.test(t)?'sem':null;if(!k)return;const grp=[h];let n=h.nextElementSibling;while(n&&!n.matches('.section-h,.pg-h,.pgroup')){grp.push(n);n=n.nextElementSibling}grp.forEach(x=>box[k].push(x))});
+ [[L('Tu punto de partida','Your starting point'),'obj'],[L('Objetivo y hitos','Goal and milestones'),'obj'],[L('Refuerzo técnico','Technical drills'),'tec'],[L('Cómo se ajusta tu plan','How your plan adapts'),'sem'],[L('Servicios de tu plan','Your plan services'),'sem'],[L('Tu plan de juego','Your game plan'),'juego']].forEach(([txt,k])=>{const d=prowOf(txt);if(d){const w=document.createElement('div');w.className='pgroup lx pb76-pg';w.appendChild(d);box[k].push(w)}});
+ const used=new Set([].concat(...Object.values(box)));
+ [...pad.children].forEach(n=>{if(n.matches('.pseg')||used.has(n))return;if(n.matches('.pg-h')||(n.matches('.pgroup')&&!n.children.length))n.remove();else rest.push(n)});
+ rest.forEach(n=>box.obj.push(n));
+ if(box.juego.length){const d=box.juego[0].querySelector('details');if(d)d.open=true}
+ const sel=S.pb76&&box[S.pb76]?S.pb76:null;
+ const wrap=document.createElement('div');wrap.className='pb76'+(sel?' open':'');
+ wrap.innerHTML=sel?`<div class="pb76-mini" role="tablist">${PB76.map(([k,i,n,c])=>`<button class="pb76-m ${c}" data-act="pb76" data-v="${k}" role="tab" aria-selected="${k===sel}">${ic(i)}<span>${esc(T(n))}</span></button>`).join('')}</div><button class="link pb76-back" data-act="pb76" data-v="">${ic('ArrowLeft')} ${L('Los 4 bloques','The 4 blocks')}</button><div class="pb76-body"></div>`
+  :`<p class="pb76-k">${L('Tu plan de 12 semanas','Your 12-week plan')}</p><div class="pb76-g">${PB76.map(([k,i,n,c],j)=>`<button class="pb76-b ${c}" data-act="pb76" data-v="${k}" style="--d:${j*.06}s"><span class="pb76-n">${j+1}</span><span class="pb76-i">${ic(i)}</span><b>${esc(T(n))}</b><small>${esc(pb76Sub(k))}</small></button>`).join('')}</div>`;
+ pad.appendChild(wrap);
+ if(sel){const body=wrap.querySelector('.pb76-body');const [k,i,n,c]=PB76.find(x=>x[0]===sel);const h=document.createElement('h2');h.className='pb76-h '+c;h.innerHTML=`${ic(i)} ${esc(T(n))}`;body.appendChild(h);box[sel].forEach(x=>body.appendChild(x))}
+ Object.keys(box).forEach(k=>{if(k!==sel)box[k].forEach(x=>{if(x.parentElement)x.remove()})})}
+const _render76=render;render=function(){_render76();try{pb76()}catch(e){console.warn('[osslab] plan 4 bloques',e)}};
+const _act76=act26;act26=function(t,act,v){if(act==='pb76'){S.pb76=v||null;render();window.scrollTo(0,0);try{SFX.play(v?'swoosh':'tick')}catch(e){}return true}
+ if(act==='pseg'&&v!=='all')S.pb76=null;return _act76(t,act,v)};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v76css">#app .pb76{margin-top:6px}
+#app .pb76-k{margin:8px 2px 10px;font:800 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:rgb(127 219 255)}
+#app .pb76-g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#app .pb76-b{position:relative;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:4px;padding:14px;border-radius:22px;border:0;text-align:left;cursor:pointer;color:rgb(17 21 26);background:linear-gradient(160deg,rgb(250 251 252),rgb(207 211 213));box-shadow:0 0 0 1.5px var(--pc),0 0 22px color-mix(in srgb,var(--pc) 35%,transparent),0 12px 28px rgb(0 0 0 / .45);overflow:hidden;animation:fl63pop .5s var(--d) cubic-bezier(.2,1.5,.4,1) both;transition:transform .15s}
+#app .pb76-b:active{transform:scale(.97)}
+#app .pb76-b::before{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--pc) 35%,transparent),transparent 70%)}
+#app .pb76-n{position:absolute;left:14px;top:12px;font:900 40px/1 Outfit,Montserrat,sans-serif;color:color-mix(in srgb,var(--pc) 70%,rgb(17 21 26))}
+#app .pb76-i{position:absolute;right:14px;top:14px;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--pc) 22%,rgb(255 255 255));color:color-mix(in srgb,var(--pc) 75%,rgb(17 21 26))}
+#app .pb76-i svg{width:26px;height:26px}
+#app .pb76-b b{font:900 19px/1.1 Outfit,Montserrat,sans-serif}
+#app .pb76-b small{font:600 12.5px/1.3 Inter,sans-serif;color:rgb(52 58 66)}
+#app .c-cy{--pc:rgb(34 193 241)}#app .c-or{--pc:rgb(255 140 60)}#app .c-gr{--pc:rgb(52 199 120)}#app .c-vi{--pc:rgb(150 110 240)}
+#app .pb76-mini{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+#app .pb76-m{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:14px;border:0;background:rgb(255 255 255 / .06);color:rgb(205 212 220);font:700 11px/1.15 Inter,sans-serif;text-align:center;cursor:pointer;box-shadow:inset 0 0 0 1px rgb(255 255 255 / .1)}
+#app .pb76-m svg{width:20px;height:20px;color:var(--pc)}
+#app .pb76-m[aria-selected=true]{background:linear-gradient(160deg,rgb(250 251 252),rgb(207 211 213));color:rgb(17 21 26);box-shadow:0 0 0 1.5px var(--pc),0 0 16px color-mix(in srgb,var(--pc) 40%,transparent)}
+#app .pb76-back{display:inline-flex;align-items:center;gap:6px;margin:2px 0 6px;font-weight:700}#app .pb76-back svg{width:16px;height:16px}
+#app .pb76-h{display:flex;align-items:center;gap:10px;margin:6px 0 12px;font:900 26px/1.1 Outfit,Montserrat,sans-serif}#app .pb76-h svg{width:26px;height:26px;color:var(--pc)}
+#app .pb76-body{animation:dk65r .45s cubic-bezier(.16,1.2,.3,1) both}
+#app .pb76-body>*+*{margin-top:12px}
+@media (prefers-reduced-motion:reduce){#app .pb76-b,#app .pb76-body{animation:none}}
+</style>
 <style id="v73css">#in67{background:rgb(10 11 13)}
 #in67 .in73-bg{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
 #in67 .in73-sl{position:absolute;left:-4%;right:-4%;top:-2%;height:72%;background-size:cover;opacity:0;filter:contrast(1.15) brightness(.7) saturate(.7);animation:in73sl 9s linear infinite;animation-delay:calc(var(--i)*4.5s)}

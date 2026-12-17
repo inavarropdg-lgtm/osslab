@@ -18,3 +18,19 @@ def test_ejercicios(app):
     assert app.ev('S.exLvl') == 'base'
     assert app.ev('S.exView') == 'table'
     assert app.errors == []
+
+
+def test_plan_en_4_bloques(app):
+    app.onboarding()
+    app.ev("(()=>{S.tab='plan';S.planSeg=null;render()})()")
+    app.pg.wait_for_timeout(400)
+    assert app.ev('S.planSeg') == 'all', '«12 semanas» es la vista por defecto'
+    assert app.pg.locator('.pseg button').first.inner_text() == '12 semanas'
+    assert app.pg.locator('.pb76-b').count() == 4, '4 bloques en cuadrícula'
+    for k, txt in [('obj', 'Objetivo y hitos'), ('tec', '4 bloques'), ('sem', 'Tus 12 semanas'), ('juego', 'Plan A')]:
+        app.click(f'[data-act=pb76][data-v={k}]', 400)
+        assert txt in app.pg.inner_text('.pb76-body'), k
+        assert app.pg.locator('.pb76-b').count() == 0
+    app.click('.pb76-back', 300)
+    assert app.pg.locator('.pb76-b').count() == 4
+    assert app.errors == []
