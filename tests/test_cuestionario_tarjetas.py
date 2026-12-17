@@ -77,10 +77,19 @@ def test_flash_de_inicio(browser, app_url):
     assert pg.locator('#in67 .pl66-bars i.d').count() == 1, 'Avanza sola'
     pg.click('#in67 .pl66-x')
     pg.wait_for_timeout(500)
-    assert pg.locator('#in67 .i73-go').count() == 1, 'Saltar lleva al final con Comenzar'
+    nube = pg.evaluate("__ossEval('supaOn()')")
+    assert pg.locator('#in67 [data-i73]').count() == (3 if nube else 2), 'Saltar lleva al final: nuevo, (ya tengo cuenta) o academia'
     pg.wait_for_timeout(3000)
-    assert pg.locator('#in67').count() == 1, 'Al terminar no desaparece: espera a Comenzar'
-    pg.click('#in67 .i73-go')
+    assert pg.locator('#in67').count() == 1, 'Al terminar no desaparece: espera a que elijas'
+    pg.click('#in67 [data-i73=acad]')
+    pg.wait_for_timeout(1200)
+    assert pg.evaluate("__ossEval('SC.on')") is True, 'Dirijo una academia abre el panel del profe'
+    pg.evaluate("__ossEval('(()=>{SC.on=false;render()})()')")
+    pg.reload()
+    pg.wait_for_timeout(400)
+    pg.click('#in67 .pl66-x')
+    pg.wait_for_timeout(500)
+    pg.click('#in67 [data-i73=new]')
     pg.wait_for_timeout(1200)
     assert pg.locator('#in67').count() == 0
     assert pg.evaluate("__ossEval('S.ob&&S.ob.step')") == 'p1', 'Comenzar empieza el cuestionario'
