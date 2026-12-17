@@ -12841,6 +12841,7 @@ function belt72(fast){const P=[['M12.5 36.5C10.5 32.8 9.5 28.5 10 23.8C11.2 13.5
 function belt72Sfx(fast){const k=fast?.62:1;try{SFX.play('swoosh');setTimeout(()=>SFX.play('swoosh'),700*k);setTimeout(()=>{SFX.play('thud');SFX.play('clang')},1750*k);setTimeout(()=>SFX.play('ring'),2150*k)}catch(e){}}
 
 
+if(!ICN.LogIn)ICN.LogIn='<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/>';
 /* ================= v73 · Intro con los colores de marca y botón Comenzar ================= */
 /* La intro sale SIEMPRE al cargar la app, salvo que haya sesión abierta (cuenta iniciada o plan ya hecho).
    Termina en una pantalla fija con «Comenzar» (empieza el cuestionario) y «Ya tengo cuenta».
@@ -12852,10 +12853,16 @@ function intro73Slides(){return [
   {k:'b',h:`<p class="pl66-k">${L('Tu plan','Your plan')}</p><h2>${L('12 semanas','12 weeks')}</h2><ul class="pl66-l"><li style="--d:.2s">${L('Hecho a tu cinturón y tus días','Built for your belt and your days')}</li><li style="--d:.35s">${L('Físico lejos de tus clases duras','Strength away from your hard classes')}</li></ul>`},
   {k:'c',h:`<p class="pl66-k">${L('Tu juego','Your game')}</p><h2>${L('Elige tu animal','Pick your animal')}</h2><div class="i67-an">${Object.keys(ANIMALS).map((k,i)=>ANIM_FACE[k]?`<span style="--d:${.15+i*.08}s;background-image:url('${ANIM_FACE[k]}')"></span>`:'').join('')}</div>`},
   {k:'d',h:`<p class="pl66-k">${L('Tu academia contigo','Your academy with you')}</p><h2>${L('Racha, niveles y técnica validada','Streaks, levels and validated technique')}</h2><p class="pl66-s">${L('Tu profe pasa lista, te evalúa y te manda tareas.','Your coach takes attendance, reviews you and sends tasks.')}</p>`},
-  {k:'oss',stay:1,h:`<div class="i73-logo">${osslabLogo(40)}</div><h2 class="i73-h">360 Coach<br><em>${L('dentro y fuera del tatami','on and off the mat')}</em></h2><button class="pl66-go i73-go">${L('Comenzar','Start')} ${ic('ArrowRight')}</button><button class="i73-in">${L('Ya tengo cuenta','I have an account')}</button>`,
-   on:(st,bye)=>{const go=st.querySelector('.i73-go'),li=st.querySelector('.i73-in');
-    if(go)go.onclick=()=>{try{SFX.play('ring')}catch(e){}bye();setTimeout(()=>{const b=document.querySelector('#app .cv49-go');if(b)b.click()},380)};
-    if(li)li.onclick=()=>{bye();setTimeout(()=>{const b=document.querySelector('#app [data-act=acct-open][data-v=login]')||document.querySelector('#app [data-act=acct-open]');if(b)b.click()},380)}}}]}
+  {k:'oss',stay:1,h:`<div class="i73-logo">${osslabLogo(34)}</div><h2 class="i73-h">360 Coach<br><em>${L('dentro y fuera del tatami','on and off the mat')}</em></h2>
+<p class="i73-q">${L('¿Cómo entras?','How do you come in?')}</p>
+<div class="i73-ch">
+<button class="i73-o pri" data-i73="new"><span class="i73-oi">${ic('UserPlus')}</span><span><b>${L('Soy nuevo','I am new')}</b><small>${L('Crea tu plan en 2 minutos. Si tu academia usa osslab, te vinculas con su código.','Build your plan in 2 minutes. If your academy uses osslab, link it with its code.')}</small></span>${ic('ArrowRight')}</button>
+${typeof supaOn==='function'&&supaOn()?`<button class="i73-o" data-i73="login"><span class="i73-oi">${ic('LogIn')}</span><span><b>${L('Ya tengo cuenta','I have an account')}</b><small>${L('Entra con tu email y contraseña.','Sign in with your email and password.')}</small></span>${ic('ArrowRight')}</button>`:''}
+<button class="i73-o" data-i73="acad"><span class="i73-oi">${ic('Building')}</span><span><b>${L('Dirijo una academia','I run an academy')}</b><small>${L('Panel del profe: alumnos, asistencia y evaluaciones.','Coach panel: students, attendance and reviews.')}</small></span>${ic('ArrowRight')}</button>
+</div>`,
+   on:(st,bye)=>{const go=(sel)=>{bye();setTimeout(()=>{const b=sel.map(x=>document.querySelector(x)).find(Boolean);if(b)b.click()},380)};
+    st.querySelectorAll('[data-i73]').forEach(b=>b.onclick=()=>{try{SFX.play('ring')}catch(e){}const k=b.dataset.i73;
+     if(k==='new'){bye();setTimeout(()=>{if(typeof SC!=='undefined'&&SC.on){SC.on=false;try{scSave()}catch(e){}render()}const b=document.querySelector('#app .cv49-go');if(b)b.click();else act26(null,'ob-start')},380)}else if(k==='login'){bye();setTimeout(()=>{const b=document.querySelector('#app [data-act=acct-open][data-v=login]');if(b)b.click();else act26({dataset:{v:'login'}},'acct-open','login')},380)}else go(['#app [data-sc=enter]'])})}}]}
 intro67=function(){if(window.__ossNoFlash||sessOpen())return false;const el=story67('in67',intro73Slides(),RM64()?2600:1900,L('Bienvenida','Welcome'));
  const bg=document.createElement('div');bg.className='in73-bg';bg.setAttribute('aria-hidden','true');bg.innerHTML=CV49.slice(0,2).map(([u,p],i)=>`<div class="in73-sl" style="background-image:url('${u}');background-position:${p};--i:${i}"></div>`).join('')+'<div class="in73-sh"></div>';el.prepend(bg);return true};
 
@@ -13036,7 +13043,16 @@ if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.r
 #app .pb76-body>*+*{margin-top:12px}
 @media (prefers-reduced-motion:reduce){#app .pb76-b,#app .pb76-body{animation:none}}
 </style>
-<style id="v73css">#in67{background:rgb(10 11 13)}
+<style id="v73css">#in67 .i73-q{margin:18px 0 10px;font:800 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:rgb(127 219 255)}
+#in67 .i73-ch{display:grid;gap:10px;text-align:left}
+#in67 .i73-o{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:18px;border:0;cursor:pointer;pointer-events:auto;background:rgb(255 255 255 / .07);color:rgb(235 236 237);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .14);animation:dk65r .45s cubic-bezier(.16,1.2,.3,1) both}
+#in67 .i73-o:nth-child(2){animation-delay:.08s}#in67 .i73-o:nth-child(3){animation-delay:.16s}
+#in67 .i73-o>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px;text-align:left}#in67 .i73-o b{font:800 17px Outfit,Inter,sans-serif}#in67 .i73-o small{font:500 12.5px/1.35 Inter,sans-serif;color:rgb(190 200 210)}
+#in67 .i73-o>svg{width:20px;height:20px;flex:0 0 20px;opacity:.7}
+#in67 .i73-oi{flex:0 0 40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgb(34 193 241 / .16);color:rgb(127 219 255)}#in67 .i73-oi svg{width:20px;height:20px}
+#in67 .i73-o.pri{background:linear-gradient(180deg,rgb(250 251 252),rgb(207 211 213));color:rgb(17 21 26);box-shadow:0 0 0 1.5px rgb(34 193 241),0 0 22px rgb(34 193 241 / .4)}#in67 .i73-o.pri small{color:rgb(60 68 76)}#in67 .i73-o.pri .i73-oi{background:rgb(34 193 241 / .2);color:rgb(8 110 150)}
+#in67 .i73-h{font-size:32px!important}
+#in67{background:rgb(10 11 13)}
 #in67 .in73-bg{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
 #in67 .in73-sl{position:absolute;left:-4%;right:-4%;top:-2%;height:72%;background-size:cover;opacity:0;filter:contrast(1.15) brightness(.7) saturate(.7);animation:in73sl 9s linear infinite;animation-delay:calc(var(--i)*4.5s)}
 @keyframes in73sl{0%{opacity:0;transform:scale(1.08)}10%{opacity:.55}50%{opacity:.55}60%{opacity:0;transform:scale(1)}100%{opacity:0}}

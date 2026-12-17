@@ -9,7 +9,7 @@ def test_recorrido_usuario_nuevo(browser, app_url):
     pg.route('**/fonts.g*/**',lambda r:r.abort())
     pg.goto(app_url); pg.wait_for_timeout(1500); snap(pg,'intro')
     pg.click('#in67 .pl66-x'); pg.wait_for_timeout(700); snap(pg,'intro_fin')
-    pg.click('#in67 .i73-go'); pg.wait_for_timeout(1200); snap(pg,'p1_modal')
+    pg.click('#in67 [data-i73=new]'); pg.wait_for_timeout(1200); snap(pg,'p1_modal')
     pg.click('[data-act="o1"][data-k="modal"][data-v="gi"]'); pg.wait_for_timeout(900)
     pg.click('[data-act="o1"][data-k="belt"][data-v="blanco"]'); pg.wait_for_timeout(900); snap(pg,'p1_grados')
     pg.click('.dk65-card:not([hidden]) [data-act=dk-next]'); pg.wait_for_timeout(700); snap(pg,'p1_clases')
