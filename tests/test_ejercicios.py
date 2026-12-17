@@ -49,3 +49,18 @@ def test_plan_por_semanas_detallado(app):
     d = app.pg.inner_text('.w77.open .w77-d')
     assert 'Técnica' in d and 'Físico' in d
     assert app.errors == []
+
+
+def test_animal_en_tecnica_y_plan_de_juego(app):
+    app.onboarding()
+    app.ev("(()=>{S.tab='plan';S.planSeg='all';S.pb76=null;render()})()")
+    app.pg.wait_for_timeout(300)
+    assert app.pg.locator('.pb76-b[data-v=tec] .an78-f').count() == 1 and app.pg.locator('.pb76-b[data-v=juego] .an78-f').count() == 1
+    name = app.ev('T(animOf(S.a).n)')
+    for k in ['tec', 'juego']:
+        app.click(f'[data-act=pb76][data-v={k}]', 500)
+        assert app.pg.locator('.pb76-body .an78').count() == 1, k
+        assert name in app.pg.inner_text('.pb76-body .an78')
+    app.click('[data-act=pb76][data-v=obj]', 400)
+    assert app.pg.locator('.pb76-body .an78').count() == 0
+    assert app.errors == []

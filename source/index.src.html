@@ -12958,12 +12958,38 @@ const _pb76x=pb76;pb76=function(){_pb76x();if(S.pb76!=='sem')return;const body=d
 const _act77=act26;act26=function(t,act,v){if(act==='wk77'){const w=+v;S.wk77=(S.wk77==null?curWeek():S.wk77)===w?0:w;render();try{SFX.play('tick')}catch(e){}return true}return _act77(t,act,v)};
 const _pb76s=pb76Sub;pb76Sub=function(k){if(k==='sem'){try{const cw=curWeek(),ph=phase(cw);return L(`Semana ${cw} de 12 · objetivo de cada semana`,`Week ${cw} of 12 · each week’s goal`)}catch(e){}}return _pb76s(k)};
 
+
+/* ================= v78 · Tu animal en «Tu técnica» y «Plan de juego» ================= */
+/* El animal (ilustración, nombre y estilo) encabeza los bloques «Tu técnica» y «Plan de juego», y su cara
+   sustituye al icono en esas dos casillas de la cuadrícula. Si aún no has elegido animal, se invita a elegirlo. */
+function an78Hero(k){const a=S.a||{},A=animOf(a),img=A&&ANIM_IMG[a.anim];
+ if(!A)return `<div class="an78 none"><span class="an78-q">?</span><div><b>${L('Aún no tienes animal','No animal yet')}</b><small>${L('Elige el estilo que más se parece a cómo luchas: tu técnica y tu plan de juego se adaptan a él.','Pick the style closest to how you fight: your technique and game plan adapt to it.')}</small><button class="link" data-act="anim-pick">${L('Elegir mi animal','Pick my animal')}</button></div></div>`;
+ const sub=k==='tec'?L(`Tus técnicas y tus cadenas salen de tu estilo ${T(A.n).toLowerCase()}.`,`Your techniques and chains come from your ${T(A.n).toLowerCase()} style.`):L(`Así gana un ${T(A.n).toLowerCase()}: tu plan A, tu plan B y cómo gestionar el marcador.`,`How a ${T(A.n).toLowerCase()} wins: your plan A, plan B and score management.`);
+ return `<div class="an78" style="--ac:${A.col||'rgb(34 193 241)'}">${img?`<div class="an78-img" style="background-image:url('${img}')"></div>`:''}<div class="an78-t"><p class="an78-k">${L('Tu animal','Your animal')}</p><h3>${esc(T(A.n))}</h3><p class="an78-st">${esc(T(A.st))}</p><p class="an78-s">${sub}</p></div></div>`}
+const _pb78=pb76;pb76=function(){_pb78();try{const a=S.a||{},face=ANIM_FACE[a.anim];
+ if(face)['tec','juego'].forEach(k=>{const b=document.querySelector(`#app .pb76-b[data-v="${k}"] .pb76-i,#app .pb76-m[data-v="${k}"] svg`);if(b&&!b.classList.contains('an78-f')){if(b.tagName==='svg'||b.tagName==='SVG'){const sp=document.createElement('span');sp.className='an78-f sm';sp.style.backgroundImage=`url('${face}')`;b.replaceWith(sp)}else{b.classList.add('an78-f');b.innerHTML='';b.style.backgroundImage=`url('${face}')`}}});
+ if(S.pb76==='tec'||S.pb76==='juego'){const body=document.querySelector('#app .pb76-body');if(body&&!body.querySelector('.an78')){const h=body.querySelector('.pb76-h');if(h)h.insertAdjacentHTML('afterend',an78Hero(S.pb76))}}}catch(e){console.warn('[osslab] animal bloques',e)}};
+const _act78=act26;act26=function(t,act,v){if(act==='anim-pick'){S.view='prof';render();window.scrollTo(0,0);return true}return _act78(t,act,v)};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v78css">#app .an78{position:relative;overflow:hidden;display:flex;align-items:stretch;min-height:150px;border-radius:20px;background:rgb(22 25 29);box-shadow:0 0 0 1.5px var(--ac),0 0 24px color-mix(in srgb,var(--ac) 40%,transparent),0 14px 30px rgb(0 0 0 / .45);animation:fl64slam .55s cubic-bezier(.3,1.4,.4,1) both}
+#app .an78-img{flex:0 0 42%;background:center 20%/cover;position:relative}#app .an78-img::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 55%,rgb(22 25 29))}
+#app .an78-t{flex:1;padding:14px 14px 14px 6px;display:flex;flex-direction:column;justify-content:center}
+#app .an78-k{margin:0;font:800 11px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--ac) 45%,rgb(255 255 255))}
+#app .an78 h3{margin:2px 0 2px;font:900 32px/1 Outfit,Montserrat,sans-serif;color:rgb(255 255 255);text-shadow:0 0 18px color-mix(in srgb,var(--ac) 60%,transparent)}
+#app .an78-st{margin:0 0 6px;font:800 14px Outfit,Inter,sans-serif;color:color-mix(in srgb,var(--ac) 35%,rgb(255 255 255))}
+#app .an78-s{margin:0;font-size:13px;line-height:1.4;color:rgb(200 208 216)}
+#app .an78.none{align-items:center;gap:12px;padding:14px;--ac:rgb(34 193 241)}#app .an78.none b{color:rgb(255 255 255)}#app .an78.none small{display:block;margin:4px 0;color:rgb(200 208 216)}
+#app .an78-q{flex:0 0 64px;height:64px;border-radius:50%;display:grid;place-items:center;font:900 30px Outfit,sans-serif;color:rgb(34 193 241);box-shadow:0 0 0 2px rgb(34 193 241)}
+#app .pb76-i.an78-f{width:58px;height:58px;border-radius:50%;background:center 25%/cover;box-shadow:0 0 0 2.5px var(--pc),0 0 14px var(--pc)}
+#app .pb76-g .pb76-b small{color:rgb(45 52 60)!important;opacity:1!important}#app .pb76-g .pb76-b b{color:rgb(17 21 26)!important}#app .an78-f.sm{display:block;width:22px;height:22px;border-radius:50%;background:center 25%/cover;box-shadow:0 0 0 1.5px var(--pc)}
+@media (prefers-reduced-motion:reduce){#app .an78{animation:none}}
+</style>
 <style id="v77css">#app .w77-lg{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 12px;font:700 12px Inter,sans-serif;color:rgb(205 212 220)}#app .w77-lg span{display:inline-flex;align-items:center;gap:6px}#app .w77-lg i{width:10px;height:10px;border-radius:50%;background:var(--pc);box-shadow:0 0 8px var(--pc)}
 #app .w77l{list-style:none;margin:0;padding:0 0 0 6px;position:relative}
 #app .w77l::before{content:"";position:absolute;left:24px;top:18px;bottom:18px;width:3px;border-radius:3px;background:linear-gradient(180deg,rgb(34 193 241) 0%,rgb(34 193 241) 30%,rgb(255 140 60) 36%,rgb(255 140 60) 64%,rgb(232 180 40) 70%)}
