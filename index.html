@@ -3664,6 +3664,7 @@ html body #app .kcats button[aria-selected="true"],html body #app .chipb[aria-pr
 .wrow.today{background-color:#16303F!important}
 </style></head>
 <body>
+<div id="boot0" aria-hidden="true"></div><style>#boot0{position:fixed;inset:0;z-index:99999;pointer-events:none;background:radial-gradient(circle at 50% 35%,rgb(28 31 35),rgb(10 11 13) 72%);transition:opacity .25s;animation:boot0x .3s 6s forwards}#boot0.off{opacity:0}@keyframes boot0x{to{opacity:0;visibility:hidden}}</style>
 <div id="app"></div>
 <div id="rest" class="restbar" hidden><span class="rt" role="timer"></span><span class="rn"></span><button data-act="rest-add">+30 s</button><button data-act="rest-skip" aria-label="Saltar">⏭</button></div>
 <script>/* qrcode-generator 1.4.4 · MIT · Kazuhiko Arase */
@@ -12549,13 +12550,14 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  for(let k=0;k<10;k++){const sp=document.createElement('i');sp.className='dk65-sp';const a=Math.random()*Math.PI*2,dd=30+Math.random()*40;sp.style.cssText=`left:${e.clientX||r.left+r.width/2}px;top:${e.clientY||r.top+r.height/2}px;--dx:${Math.cos(a)*dd}px;--dy:${Math.sin(a)*dd}px`;document.body.appendChild(sp);setTimeout(()=>sp.remove(),650)}},true);
 
 /* ---------- Flash de inicio ---------- */
-(function(){if(window.__ossNoFlash||window.__osslabSplash)return;window.__osslabSplash=1;
+function boot0Off(fast){const b=document.getElementById('boot0');if(!b)return;if(fast){b.remove();return}requestAnimationFrame(()=>requestAnimationFrame(()=>{b.classList.add('off');setTimeout(()=>b.remove(),300)}))}
+(function(){if(window.__ossNoFlash||window.__osslabSplash){boot0Off(1);return}window.__osslabSplash=1;
  const run=()=>{try{const rm=RM64(),av=avImg(),nm=(prof().name||'').split(' ')[0];let sub=L('Entrena fuera del tatami. Rinde dentro.','Train off the mat. Perform on it.');
   if(S.a&&S.phaseApp){try{const c=strCalc();sub=c.run>0?L(`🔥 Racha de ${c.run} semana${c.run===1?'':'s'} · nivel ${gameState().lvl}`,`🔥 ${c.run}-week streak · level ${gameState().lvl}`):L(`Nivel ${gameState().lvl} · a por la semana`,`Level ${gameState().lvl} · let’s go`)}catch(e){}}
   const el=document.createElement('div');el.id='sp65';el.className=rm?'rm':'';el.setAttribute('role','presentation');
   el.innerHTML=`<i class="sp65-ring"></i><i class="sp65-beam"></i><div class="sp65-in">${av&&S.phaseApp?`<span class="sp65-av" style="background-image:url('${av}')"></span>`:''}${belt72(true)}<p class="sp65-t">${S.a&&S.phaseApp&&nm?L(`¡Oss, ${esc(nm)}!`,`Oss, ${esc(nm)}!`):'BJJ · '+L('Técnica + físico','Technique + strength')}</p><p class="sp65-s">${esc(sub)}</p></div>`;
   document.body.appendChild(el);const bye=()=>{if(!el.isConnected)return;el.classList.add('off');setTimeout(()=>el.remove(),420)};el.addEventListener('click',bye);setTimeout(bye,rm?700:2600);if(!rm)belt72Sfx(true)}catch(e){}};
- setTimeout(()=>{try{if(typeof intro67==='function'&&intro67())return}catch(e){}run()},0)})();
+ setTimeout(()=>{try{if(typeof intro67==='function'&&intro67()){boot0Off();return}}catch(e){}run();boot0Off()},0)})();
 
 
 /* ================= v66 · Flash del animal y presentación del plan ================= */
