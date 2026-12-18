@@ -22,6 +22,6 @@ el alumno no puede validarse solo y, tras validar el profesor, la clase cuenta. 
 - **Cuentas de prueba:** se pueden crear con contraseña desde SQL (sin email). Las contraseñas nunca van en este repositorio.
 
 ## Pasos que hay que hacer a mano en el panel de Supabase
-1. **Authentication → URL Configuration**: *Site URL* = la dirección donde esté publicada la app (p. ej. `https://inavarropdg-lgtm.github.io/osslab/`) y añadirla también en *Redirect URLs*. Sin esto, el enlace del email lleva a `localhost`.
+1. **Authentication → URL Configuration**: *Site URL* = la dirección donde esté publicada la app (p. ej. `https://osslab-app.github.io/`) y añadirla también en *Redirect URLs*. Sin esto, el enlace del email lleva a `localhost`.
 2. **Authentication → Emails → Templates**: en «Magic Link» y en «Confirm signup» añadir el código, por ejemplo `<p>Tu código: <b>{{ .Token }}</b></p>`. Sin esto el email solo trae el enlace y el campo «Código» de la app no sirve.
 3. **Authentication → Emails → SMTP Settings**: el email que trae Supabase de serie solo envía a los miembros de tu organización de Supabase y muy pocos por hora. Para alumnos reales hace falta un SMTP propio (Resend, Brevo…).
