@@ -79,3 +79,26 @@ def test_alumno_recupera_su_academia(mundo):
     assert A.ev("linkAcad().school.code") == 'OSS-ELECTI'
     assert A.ev("(linkAcad().members[0].tasks||[]).some(t=>t.id==='tk5')"), 'Y ve la tarea del profe'
     assert P.errors == [] and A.errors == []
+
+
+def test_olvide_contrasena(mundo):
+    sb, movil, aid = mundo
+    A = movil()
+    A.fresh()
+    A.click('[data-act=acct-open][data-v=login]', 500)
+    assert A.pg.locator('[data-act=acc-fg79]').count() == 1, 'Enlace «¿Has olvidado tu contraseña?» en Entrar'
+    A.click('[data-act=acc-fg79]', 400)
+    A.pg.fill('#acc-fg79', 'profe@osslab.test')
+    A.click('[data-act=acc-fg79-send]', 900)
+    assert any(m[0] == 'profe@osslab.test' and m[-1] == 'recovery' for m in sb.mails), 'Se pide el correo de recuperación'
+    assert 'te llegará un correo' in A.pg.inner_text('#app')
+    # vuelve desde el enlace del correo
+    u = sb.users['profe@osslab.test']['id']
+    A.pg.goto(A.url + f'#access_token=tok-{u}&refresh_token=ref-{u}&expires_in=3600&type=recovery')
+    A.pg.wait_for_selector('#np79', timeout=5000)
+    A.pg.fill('#np79-pw', 'nueva-clave-9')
+    A.pg.click('#np79-ok')
+    A.pg.wait_for_timeout(1200)
+    assert sb.users['profe@osslab.test']['password'] == 'nueva-clave-9'
+    assert A.pg.locator('#np79').count() == 0
+    assert A.errors == []

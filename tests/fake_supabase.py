@@ -160,12 +160,19 @@ class FakeSupabase:
             if em in self.users:
                 self.mails.append((em, dict(q).get('redirect_to')))
             return send({})
+        if path == '/auth/v1/recover':
+            em = ((body or {}).get('email') or '').lower()
+            if em in self.users:
+                self.mails.append((em, dict(q).get('redirect_to'), 'recovery'))
+            return send({})
         if path == '/auth/v1/user':
             us = next((x for x in self.users.values() if x['id'] == uid), None)
             if not us:
                 return err(401, 'no session')
             if req.method == 'PUT':
                 us['meta'].update((body or {}).get('data') or {})
+                if (body or {}).get('password'):
+                    us['password'] = body['password']
             return send({'id': uid, 'email': us['email'], 'user_metadata': us.get('meta', {})})
 
         # --- rpc ---

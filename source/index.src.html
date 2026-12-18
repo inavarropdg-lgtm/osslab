@@ -13025,12 +13025,46 @@ function clRestore79(){if(RS79.busy||myLink()||!clOn()||clStaffAcc()||Date.now()
    S.link={code:a.code,acc:clKey(a.academy_id),rid:q.id,name:a.name,city:a.city||'',status:ok?'vinculado':'pendiente',mid:ok?data.mid:null,at:String(q.created_at||'').slice(0,10)||iso(today())};
    try{setConsent('attendance',true)}catch(e){}save();return clPullStudent().then(()=>{render();return true})})}).catch(e=>{console.warn('[osslab] recuperar academia',e);return false}).finally(()=>{RS79.busy=0})}
 
+/* 4) ¿Has olvidado tu contraseña? Enlace por correo y pantalla para elegir una nueva */
+const RCV79={on:/type=recovery/.test(location.hash||'')};
+const _rhs79=readHashSession;readHashSession=function(){if(/type=recovery/.test(location.hash||''))RCV79.on=true;const j=_rhs79();if(j&&RCV79.on)setTimeout(np79Open,400);return j};
+const _acctPage79=acctPage;acctPage=function(){
+ if(supaOn()&&ACC.step==='forgot79'){const b=ACC.busy;
+  return `<div class="pad acct su60 fg79"><button class="link tback" data-act="acc-fg79-back">${ic('ArrowLeft')} ${L('Volver','Back')}</button><div class="acchd">${osslabLogo(26)}</div>${ACC.err?`<p class="note" role="alert">${esc(ACC.err)}</p>`:''}${ACC.msg?`<p class="note ok" role="status">${esc(ACC.msg)}</p>`:''}
+<h1 class="display sm">${L('Recupera tu contraseña','Reset your password')}</h1><p class="pr-s">${L('Escribe el email de tu cuenta y te mandamos un enlace para elegir una nueva.','Enter your account email and we will send you a link to choose a new one.')}</p>
+<label class="fld"><span>Email</span><input id="acc-fg79" type="email" autocomplete="email" inputmode="email" value="${esc(ACC.email||'')}" placeholder="tu@email.com"></label>
+<button class="cta" data-act="acc-fg79-send"${b?' disabled':''}>${b?L('Enviando…','Sending…'):L('Enviarme el enlace','Send me the link')}</button></div>`}
+ let h=_acctPage79();
+ if(supaOn()&&ACC.step==='email'&&ACC.mode==='login'&&h.includes('data-act="acc-pw"')&&!h.includes('acc-fg79'))h=h.replace(/(<button class="cta" data-act="acc-pw"[^>]*>[\s\S]*?<\/button>)/,`$1<p class="su60-sw fg79-l"><button class="link" data-act="acc-fg79">${L('¿Has olvidado tu contraseña?','Forgot your password?')}</button></p>`);
+ return h};
+const _act79=act26;act26=function(t,act,v){
+ if(act==='acc-fg79'){const i=document.getElementById('acc-email')||document.querySelector('#app .acct input[type=email]');if(i&&i.value)ACC.email=i.value.trim();ACC.step='forgot79';ACC.err='';ACC.msg='';render();return true}
+ if(act==='acc-fg79-back'){ACC.step='email';ACC.mode='login';ACC.err='';ACC.msg='';render();return true}
+ if(act==='acc-fg79-send'){const i=document.getElementById('acc-fg79'),em=((i&&i.value)||'').trim().toLowerCase();ACC.email=em;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ACC.err=L('Escribe un email válido.','Enter a valid email.');ACC.msg='';render();return true}
+  ACC.busy=true;ACC.err='';ACC.msg='';render();
+  sb(`/auth/v1/recover?redirect_to=${encodeURIComponent(BASE61)}`,{method:'POST',auth:false,body:{email:em}})
+   .then(()=>{ACC.busy=false;ACC.msg=L(`Si ${em} tiene cuenta, te llegará un correo con el enlace. Ábrelo en este móvil (mira también en spam).`,`If ${em} has an account, you will get an email with the link. Open it on this phone (check spam too).`);render()})
+   .catch(e=>{ACC.busy=false;ACC.err=/rate|seconds/i.test(String(e.message||e))?L('Espera un minuto antes de pedir otro correo.','Wait a minute before asking for another email.'):accErr(e);render()});return true}
+ return _act79(t,act,v)};
+function np79Open(){if(document.getElementById('np79'))return;const el=document.createElement('div');el.id='np79';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
+ el.innerHTML=`<div class="np79-c"><div class="acchd">${osslabLogo(26)}</div><h2>${L('Elige tu nueva contraseña','Choose your new password')}</h2><p>${L('Mínimo 8 caracteres.','At least 8 characters.')}</p>
+<label class="fld"><span>${L('Nueva contraseña','New password')}</span><input id="np79-pw" type="password" autocomplete="new-password" placeholder="••••••••"></label>
+<p class="np79-e" role="alert"></p><button class="cta" id="np79-ok">${L('Guardar y entrar','Save and sign in')}</button></div>`;
+ document.body.appendChild(el);const i=el.querySelector('#np79-pw'),e=el.querySelector('.np79-e'),b=el.querySelector('#np79-ok');try{i.focus()}catch(_){}
+ b.onclick=()=>{const pw=i.value||'';if(pw.length<8){e.textContent=L('Necesita al menos 8 caracteres.','It needs at least 8 characters.');return}
+  b.disabled=true;b.textContent=L('Guardando…','Saving…');e.textContent='';
+  sbA('/auth/v1/user',{method:'PUT',body:{password:pw}}).then(()=>{RCV79.on=false;el.remove();const tt=document.createElement('div');tt.className='np79-t';tt.setAttribute('role','status');tt.textContent=L('Contraseña cambiada. Ya estás dentro.','Password changed. You are in.');document.body.appendChild(tt);setTimeout(()=>tt.remove(),3200);render()})
+   .catch(x=>{b.disabled=false;b.textContent=L('Guardar y entrar','Save and sign in');e.textContent=/same|different/i.test(String(x.message||x))?L('Tiene que ser distinta de la anterior.','It must differ from the old one.'):L('No se pudo guardar. Prueba otra vez.','Could not save. Try again.')})}}
+if(RCV79.on)setTimeout(()=>{if(uid()||AUTH)np79Open()},1500);
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v79bcss">#np79{position:fixed;inset:0;z-index:100006;display:grid;place-items:center;padding:20px;background:rgb(6 8 11 / .86)}#np79 .np79-c{width:100%;max-width:380px;background:var(--card,rgb(255 255 255));color:var(--ink,rgb(15 20 26));border-radius:20px;padding:22px;box-shadow:0 20px 60px rgb(0 0 0 / .5)}#np79 h2{margin:10px 0 4px;font:800 22px Outfit,Inter,sans-serif}#np79 p{margin:0 0 12px;color:var(--muted,rgb(90 100 110))}#np79 .np79-e{color:rgb(200 60 50);min-height:1em;margin:6px 0}#np79 .cta{width:100%}.np79-t{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:100006;background:rgb(17 21 26);color:rgb(238 240 241);padding:12px 18px;border-radius:14px;font:600 14px Inter,sans-serif;box-shadow:0 8px 30px rgb(0 0 0 / .35)}</style>
 <style id="v79css">.pw79{position:relative;display:block;width:100%}.pw79>input{width:100%;padding-right:48px!important;box-sizing:border-box}.pw79-b{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center;border:0;background:none;color:rgb(120 132 140);cursor:pointer;border-radius:10px}.pw79-b svg{width:20px;height:20px}.pw79-b[aria-pressed=true]{color:rgb(34 193 241)}</style>
 <style id="v78css">#app .an78{position:relative;overflow:hidden;display:flex;align-items:stretch;min-height:150px;border-radius:20px;background:rgb(22 25 29);box-shadow:0 0 0 1.5px var(--ac),0 0 24px color-mix(in srgb,var(--ac) 40%,transparent),0 14px 30px rgb(0 0 0 / .45);animation:fl64slam .55s cubic-bezier(.3,1.4,.4,1) both}
 #app .an78-img{flex:0 0 42%;background:center 20%/cover;position:relative}#app .an78-img::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 55%,rgb(22 25 29))}
