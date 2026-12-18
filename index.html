@@ -13200,6 +13200,24 @@ const _act81=act26;act26=function(t,act,v){
  if(act==='tk81-tq'){const tk=tkList().find(x=>x.id===v),p=tk&&tvApply().find(x=>x.id===tk.tech);if(p){S.tkRun=tk.id;tqStart(tk.tech,p.to,'clase')}return true}
  return _act81(t,act,v)};
 
+/* ================= v82 · Cerrar sesión sin perder datos ================= */
+/* Alumno: si no se puede subir lo último a la nube, no se borra el móvil; se avisa y se puede cerrar igualmente. */
+const _act82=act26;act26=function(t,act,v){
+ if(act==='acc-out'||act==='acc-out-force'){const force=act==='acc-out-force';ACC.busy=true;ACC.err='';render();
+  const go=()=>sb('/auth/v1/logout',{method:'POST'}).catch(()=>{}).finally(()=>{authSave(null);try{localStorage.removeItem('rendai-v17')}catch(e){}location.reload()});
+  (force?Promise.resolve(true):pushState()).then(ok=>{if(ok)return go();ACC.busy=false;ACC.out82=true;
+   ACC.err=L('No hay conexión con tu cuenta: tus últimos cambios todavía no están guardados en la nube. Conéctate y vuelve a intentarlo.','Cannot reach your account: your latest changes are not saved to the cloud yet. Get online and try again.');render()});return true}
+ return _act82(t,act,v)};
+const _acctSum82=acctSummary;acctSummary=function(){let h=_acctSum82();
+ if(ACC.out82&&!ACC.busy)h=h.replace(/(<button class="trow" data-act="acc-out">)/,`<button class="trow" data-act="acc-out-force"><span class="pic sm t-amber">${ic('LogOut')}</span><span class="tb"><span class="tt">${L('Cerrar sesión igualmente','Sign out anyway')}</span><span class="ts">${L('Perderás lo que no se haya guardado','You will lose unsaved changes')}</span></span></button>$1`);
+ if(ACC.busy)h=h.replace(/(data-act="acc-out")/,'$1 disabled aria-busy="true"');
+ return h};
+/* Academia en la nube: el texto ya no dice que todo se guarda solo en el navegador */
+const _aj82=scAjustes;scAjustes=function(){let h=_aj82();const cloud=typeof clStaffAcc==='function'&&clStaffAcc();
+ if(cloud)h=h.replace(L('Todo se guarda solo en este navegador. Para no perderlo (o llevarlo a otro dispositivo), guárdalo en un archivo y cárgalo cuando vuelvas.','Everything saves automatically in this browser. To keep it safe (or move it to another device), save it to a file and load it when you come back.'),
+  L('Todo se guarda en tu cuenta de academia: entra con tu email desde cualquier dispositivo y lo tienes. Si quieres, descarga además una copia en un archivo.','Everything is saved to your academy account: sign in with your email on any device. You can also download a copy to a file.'));
+ return h};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
