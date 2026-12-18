@@ -12049,7 +12049,7 @@ const _scSave58=scSave;scSave=function(){_scSave58();try{if(!CL.quiet&&clStaffAc
 const _afterLogin58=afterLogin;afterLogin=function(){return Promise.resolve(_afterLogin58()).then(()=>{if(!clOn())return;return clStaffAcademies().then(rows=>{if(rows&&rows.length){COVER=false;return clOpenStaff()}}).catch(()=>{})})};
 
 /* Sondeo cada 15 s mientras la app está abierta */
-function clTick(){if(document.hidden||!clOn())return;if(clStaffAcc())clPullStaff();else if(myLink()&&clIdOf(myLink().acc))clPullStudent()}
+function clTick(){if(document.hidden||!clOn())return;if(clStaffAcc())clPullStaff();else if(myLink()&&clIdOf(myLink().acc))clPullStudent();else if(typeof clRestore79==='function')clRestore79()}
 setInterval(clTick,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)clTick()});
 setTimeout(()=>{try{if(clOn()){scLoad();const A=SC.acc[SC.cur];if(SC.on&&A&&A.cloud&&A.cloud.staff)clOpenStaff();else clTick()}}catch(e){}},600);
 
@@ -13011,12 +13011,58 @@ const _pb78=pb76;pb76=function(){_pb78();try{const a=S.a||{},face=ANIM_FACE[a.an
  if(S.pb76==='tec'||S.pb76==='juego'){const body=document.querySelector('#app .pb76-body');if(body&&!body.querySelector('.an78')){const h=body.querySelector('.pb76-h');if(h)h.insertAdjacentHTML('afterend',an78Hero(S.pb76))}}}catch(e){console.warn('[osslab] animal bloques',e)}};
 const _act78=act26;act26=function(t,act,v){if(act==='anim-pick'){S.view='prof';render();window.scrollTo(0,0);return true}return _act78(t,act,v)};
 
+/* ================= v79 · Contraseña visible, alumno duplicado y vínculo que no se pierde ================= */
+/* 1) Ojo para ver la contraseña que escribes */
+const PW79_EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+ PW79_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+function pw79Wrap(root){(root||document).querySelectorAll('input[type=password]:not([data-pw79]),input[data-pw79-t]:not([data-pw79])').forEach(i=>{i.dataset.pw79='1';
+ const w=document.createElement('span');w.className='pw79';i.parentNode.insertBefore(w,i);w.appendChild(i);
+ const b=document.createElement('button');b.type='button';b.className='pw79-b';b.setAttribute('aria-label',L('Mostrar contraseña','Show password'));b.setAttribute('aria-pressed','false');b.innerHTML=PW79_EYE;
+ b.addEventListener('mousedown',e=>e.preventDefault());
+ b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const show=i.type==='password';i.type=show?'text':'password';i.dataset.pw79T='1';b.innerHTML=show?PW79_OFF:PW79_EYE;b.setAttribute('aria-pressed',String(show));b.setAttribute('aria-label',show?L('Ocultar contraseña','Hide password'):L('Mostrar contraseña','Show password'));try{i.focus({preventScroll:true})}catch(_){}});
+ w.appendChild(b)})}
+new MutationObserver(()=>pw79Wrap()).observe(document.body,{childList:true,subtree:true});pw79Wrap();
+
+/* 2) Un alumno con dos fichas por aceptarle dos veces: se fusionan en la más antigua */
+function scDedupe79(d){if(!d||!d.members)return false;const by={};let ch=false;
+ d.members.forEach(m=>{const p=m.link&&!m.link.left&&m.link.pid;if(p)(by[p]=by[p]||[]).push(m)});
+ Object.values(by).forEach(arr=>{if(arr.length<2)return;const keep=arr[0];
+  arr.slice(1).forEach(o=>{
+   Object.values(d.evals||{}).forEach(mon=>{if(mon[o.id]&&!mon[keep.id])mon[keep.id]=mon[o.id];delete mon[o.id]});
+   Object.values(d.log||{}).forEach(l=>{if(l.att){l.att=[...new Set(l.att.map(x=>x===o.id?keep.id:x))]}if(l.self&&l.self[o.id]){if(!l.self[keep.id])l.self[keep.id]=l.self[o.id];delete l.self[o.id]}});
+   (d.tasks||[]).forEach(t=>{if(t.done&&t.done[o.id]){if(!t.done[keep.id])t.done[keep.id]=t.done[o.id];delete t.done[o.id]}if(t.tgt&&t.tgt.ids)t.tgt.ids=[...new Set(t.tgt.ids.map(x=>x===o.id?keep.id:x))]});
+   (d.joinReq||[]).forEach(r=>{if(r.mid===o.id)r.mid=keep.id});
+   if(o.link&&o.link.rid&&(!keep.link.at||o.link.at>=keep.link.at)){keep.link.rid=o.link.rid;keep.link.share=o.link.share}
+   d.members=d.members.filter(m=>m!==o);ch=true})});
+ return ch}
+const _clPush79=clPushStaff;clPushStaff=function(force){try{const A=clStaffAcc();if(A&&scDedupe79(A.d)){CL.quiet=true;scSave();CL.quiet=false;force=true}}catch(e){}return _clPush79(force)};
+const _clPull79=clPullStaff;clPullStaff=function(){return _clPull79().then(r=>{try{const A=clStaffAcc();if(A&&scDedupe79(A.d)){CL.quiet=true;scSave();CL.quiet=false;clSchedulePush();if(SC.on)scRe()}}catch(e){}return r})};
+/* Al aceptar a alguien que ya es alumno (misma cuenta), se actualiza su ficha en vez de crear otra */
+const _scAct79=scAct;scAct=function(a,v,el){
+ if(a==='rq-ok'||a==='rq69-ok'){const d=SC.acc[SC.cur]&&SC.acc[SC.cur].d,r=d&&(d.joinReq||[]).find(x=>x.id===v);
+  const m=r&&r.pid&&d.members.find(m=>m.link&&!m.link.left&&m.link.pid===r.pid);
+  if(m){if(a==='rq69-ok'&&typeof rqMark==='function')rqMark(v);reqLink(d,r,m);delete r.auto;scSave();if(typeof clSchedulePush==='function')clSchedulePush();
+   scFlash(L(`${r.name} ya era alumno: ficha actualizada`,`${r.name} was already a member: record updated`));scRe();return}}
+ return _scAct79(a,v,el)};
+
+/* 3) El alumno recupera su academia desde la nube si su móvil la ha perdido (otro dispositivo, empezar de nuevo…) */
+const RS79={at:0,busy:0};
+function clRestore79(){if(RS79.busy||myLink()||!clOn()||clStaffAcc()||Date.now()-RS79.at<60000)return Promise.resolve(false);RS79.busy=1;RS79.at=Date.now();
+ return sbA(`/rest/v1/join_requests?profile_id=eq.${uid()}&select=id,academy_id,status,created_at,code_used&order=created_at.desc&limit=1`).then(rq=>{const q=rq&&rq[0];
+  if(!q||!['aceptada','pendiente'].includes(q.status))return false;
+  return Promise.all([sbA(`/rest/v1/academy_pub?academy_id=eq.${q.academy_id}&select=academy_id,code,name,city,classes`),
+   sbA(`/rest/v1/member_pub?academy_id=eq.${q.academy_id}&profile_id=eq.${uid()}&select=data`)]).then(([pub,mp])=>{const a=pub&&pub[0];if(!a||myLink())return false;
+   const data=mp&&mp[0]&&mp[0].data,ok=q.status==='aceptada'&&data&&data.mid;
+   S.link={code:a.code,acc:clKey(a.academy_id),rid:q.id,name:a.name,city:a.city||'',status:ok?'vinculado':'pendiente',mid:ok?data.mid:null,at:String(q.created_at||'').slice(0,10)||iso(today())};
+   try{setConsent('attendance',true)}catch(e){}save();return clPullStudent().then(()=>{render();return true})})}).catch(e=>{console.warn('[osslab] recuperar academia',e);return false}).finally(()=>{RS79.busy=0})}
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v79css">.pw79{position:relative;display:block;width:100%}.pw79>input{width:100%;padding-right:48px!important;box-sizing:border-box}.pw79-b{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center;border:0;background:none;color:rgb(162 169 174);cursor:pointer;border-radius:10px}.pw79-b svg{width:20px;height:20px}.pw79-b[aria-pressed=true]{color:rgb(34 193 241)}</style>
 <style id="v78css">#app .an78{position:relative;overflow:hidden;display:flex;align-items:stretch;min-height:150px;border-radius:20px;background:rgb(10 11 13);box-shadow:0 0 0 1.5px var(--ac),0 0 24px color-mix(in srgb,var(--ac) 40%,transparent),0 14px 30px rgb(0 0 0 / .45);animation:fl64slam .55s cubic-bezier(.3,1.4,.4,1) both}
 #app .an78-img{flex:0 0 42%;background:center 20%/cover;position:relative}#app .an78-img::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 55%,rgb(10 11 13))}
 #app .an78-t{flex:1;padding:14px 14px 14px 6px;display:flex;flex-direction:column;justify-content:center}

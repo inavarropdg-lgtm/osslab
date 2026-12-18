@@ -243,9 +243,21 @@ class FakeSupabase:
         if table not in self.t:
             return err(404, 'tabla ' + table)
         if req.method == 'GET':
-            return send([r for r in self.t[table] if match(r) and self.can_read(table, r, uid)])
+            out = [r for r in self.t[table] if match(r) and self.can_read(table, r, uid)]
+            od = dict(q).get('order')
+            if od:
+                col, _, dr = od.partition('.')
+                out = sorted(out, key=lambda r: str(r.get(col) or ''), reverse=(dr == 'desc'))
+            lim = dict(q).get('limit')
+            if lim:
+                out = out[:int(lim)]
+            return send(out)
         if req.method == 'POST':
             rows = body if isinstance(body, list) else [body]
+            if len(rows) > 1 and table in PK:
+                ks = [tuple(r.get(k) for k in PK[table]) for r in rows]
+                if len(set(ks)) < len(ks):
+                    return err(500, 'ON CONFLICT DO UPDATE command cannot affect row a second time')
             for r in rows:
                 if not self.can_write(table, r, uid):
                     return err(403, f'new row violates row-level security policy for table "{table}"')
