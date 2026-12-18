@@ -52,6 +52,8 @@ def test_academia_clase_vista_test_practicando_y_afianzada(app):
     # el alumno vinculado no puede subirse él mismo
     app.ev(f"act26({{dataset:{{}}}},'tst-cycle','{AMER}')")
     assert app.ev(f"tState('{AMER}')") == 'vis' and not app.ev('!!S.qzRun')
+    assert app.pg.locator('#tv81').count() == 1 and app.pg.locator('.cp64').count() == 0, 'Ficha con los caminos, sin popup'
+    app.pg.click('#tv81 [data-tv81=close]')
     # zona de tareas con el test de la clase
     app.ev("(()=>{S.tab='hoy';render()})()")
     assert app.pg.locator('#tk70 [data-act=tq-start]').count() == 1

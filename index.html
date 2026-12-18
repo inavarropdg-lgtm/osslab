@@ -13152,12 +13152,64 @@ const _wzFin80=scWzFinish;scWzFinish=function(){const a=SU.wz.a,d=scD();
  if(!d.classes.length&&a.cls&&a.cls.length){const tp=scArr(a.type);a.cls.slice().sort((x,y)=>x.dow-y.dow||String(x.time).localeCompare(y.time)).forEach((c,n)=>d.classes.push({id:'c'+(n+1)+scId().slice(0,3),name:LL(SC_GRP[c.grp]||SC_GRP.mix).split(' · ')[0],dow:+c.dow,time:c.time||'19:00',dur:+c.dur||(+a.dur||60),grp:c.grp,cap:20,mod:!tp.includes('bjj')?'nogi':'gi'}))}
  _wzFin80();try{if(typeof clSchedulePush==='function')clSchedulePush()}catch(e){}};
 
+/* ================= v81 · Dos caminos para subir una técnica (academia o por tu cuenta), sin popups ================= */
+/* Con academia ya no salta un aviso cada vez: se abre una ficha con los dos caminos y su progreso.
+   · Con tu academia: clases de esa técnica (pasa lista el profe) + test de 3 min.
+   · Por tu cuenta: días en que la practicas y cómo te sale en sparring + el mismo test. */
+const TV81_NEED={prac:2,dom:5},TV81_OK={prac:0,dom:2};
+function tp81(id){S.tp81=S.tp81||{};return S.tp81[id]=S.tp81[id]||[]}
+function tv81Self(id,to){const l=tp81(id),days=new Set(l.map(x=>x.d)).size,ok=l.filter(x=>x.ok==='si').length;
+ return {days,ok,need:TV81_NEED[to],needOk:TV81_OK[to],ready:days>=TV81_NEED[to]&&ok>=TV81_OK[to]}}
+function tv81Next(id){const st=tState(id);return st==='dom'?null:st==='prac'?'dom':'prac'}
+function tv81Html(id){const t=techById(id);if(!t)return '';const to=tv81Next(id),src=(S.tsrc81||{})[id];
+ if(!to)return `<div class="tv81-c"><button class="tv81-x" data-tv81="close" aria-label="${L('Cerrar','Close')}">✕</button><p class="tv81-k">${esc(T(TST_L.dom))}</p><h2>${esc(T(t.n))}</h2><p>${src==='self'?L('La validaste por tu cuenta: práctica y test.','You validated it on your own: practice and test.'):L('Validada.','Validated.')}</p></div>`;
+ const seen=tvSeen()[id]||0,needC=to==='prac'?1:tNeed(id),cOk=seen>=needC,s=tv81Self(id,to),today0=iso(today()),hoy=tp81(id).find(x=>x.d===today0);
+ const bar=(a,b)=>`<span class="tv81-bar"><i style="width:${Math.min(100,Math.round(a*100/Math.max(1,b)))}%"></i></span>`;
+ return `<div class="tv81-c" role="dialog" aria-modal="true" aria-labelledby="tv81-h"><button class="tv81-x" data-tv81="close" aria-label="${L('Cerrar','Close')}">✕</button>
+<p class="tv81-k">${esc(T(TST_L[tState(id)]))} → <b>${esc(T(TST_L[to]))}</b></p><h2 id="tv81-h">${esc(T(t.n))}</h2><p class="tv81-s">${L('Elige cómo validarla. Cualquiera de los dos caminos vale.','Choose how to validate it. Either path counts.')}</p>
+<section class="tv81-r${cOk?' ok':''}"><h3>${ic('Users')} ${L('Con tu academia','With your academy')}</h3><p>${L(`${seen} de ${needC} ${needC===1?'clase':'clases'} de esta técnica (pasa lista tu profe)`,`${seen} of ${needC} ${needC===1?'class':'classes'} on this technique (your coach takes attendance)`)}</p>${bar(seen,needC)}
+${cOk?`<button class="cta lx sm" data-tv81="test-acad">${L('Hacer el test · 3 min','Take the test · 3 min')}</button>`:''}</section>
+<section class="tv81-r${s.ready?' ok':''}"><h3>${ic('User')} ${L('Por tu cuenta','On your own')}</h3><p>${L(`${s.days} de ${s.need} días practicándola`,`${s.days} of ${s.need} days practising it`)}${s.needOk?L(` · le ha salido en sparring ${s.ok} de ${s.needOk} veces`,` · it worked in sparring ${s.ok} of ${s.needOk} times`):''}</p>${bar(s.days+Math.min(s.ok,s.needOk),s.need+s.needOk)}
+${hoy?`<p class="tv81-d">${ic('Check')} ${L('Hoy ya está apuntada','Logged for today')}</p>`:`<p class="tv81-q">${L('¿La has practicado hoy? ¿Te salió en sparring?','Did you practise it today? Did it work in sparring?')}</p><div class="tv81-b"><button class="sc-btn" data-tv81="log" data-v="si">${L('Me salió','It worked')}</button><button class="sc-btn" data-tv81="log" data-v="aveces">${L('A veces','Sometimes')}</button><button class="sc-btn" data-tv81="log" data-v="no">${L('Solo drill','Drill only')}</button></div>`}
+${s.ready?`<button class="cta lx sm" data-tv81="test-self">${L('Hacer el test · 3 min','Take the test · 3 min')}</button>`:''}</section>
+<p class="tv81-f">${L('Los dos caminos acaban en el mismo test: aprueba con 4 de 5.','Both paths end in the same test: pass with 4 of 5.')}</p></div>`}
+function tv81Open(id){let el=document.getElementById('tv81');if(!el){el=document.createElement('div');el.id='tv81';document.body.appendChild(el);
+ el.addEventListener('click',e=>{const b=e.target.closest('[data-tv81]');if(e.target===el){tv81Close();return}if(!b)return;const a=b.dataset.tv81,id=el.dataset.id;
+  if(a==='close')tv81Close();
+  else if(a==='log'){const d=iso(today()),l=tp81(id);if(!l.some(x=>x.d===d))l.push({d,ok:b.dataset.v});save();try{SFX.play('tick')}catch(_){}el.innerHTML=tv81Html(id)}
+  else if(a==='test-acad'||a==='test-self'){const to=tv81Next(id);tv81Close();tqStart(id,to,a==='test-self'?'self81':'clase')}})}
+ el.dataset.id=id;el.innerHTML=tv81Html(id);el.classList.add('on');const f=el.querySelector('.tv81-x');try{f&&f.focus({preventScroll:true})}catch(_){}}
+function tv81Close(){const el=document.getElementById('tv81');if(el){el.remove();render()}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('tv81'))tv81Close()});
+tvBlocked=function(id,to){if(TST_RANK[to]<=TST_RANK[tState(id)])return false;
+ if(tvLinked()){tv81Open(id);return true}
+ tqStart(id,to==='vis'?'prac':to,'solo');return true};
+/* Recuerda cómo se validó (academia o por tu cuenta) */
+const _tqFin81=tqFinish;tqFinish=function(){const R=S.tqRun,before=R&&tState(R.id);_tqFin81();
+ if(R&&tState(R.id)!==before){S.tsrc81=S.tsrc81||{};S.tsrc81[R.id]=R.mode==='self81'?'self':R.mode==='clase'?'acad':'test';save()}};
+
+/* Tareas: siempre se puede hacer el test; al terminarlo se marca hecha (y el profe lo ve).
+   Si la tarea es de una técnica vista en clase, ese test la valida: 1 clase + test → practicando; 2+ clases + test → afianzada. */
+const _tkList81=tkList;tkList=function(){return _tkList81().map(t=>{if(t.type||!t.title)return t;const m=/Tatami IQ.*?(\d)/i.exec(t.title);return m?Object.assign({},t,{type:'test',quiz:'n'+m[1]}):t})};
+const _tkAct81=tkAct;tkAct=function(t){if(t.type==='vtec'&&t.tech&&techById(t.tech)){const p=tvApply().find(x=>x.id===t.tech);
+  if(p)return `<button class="cta lx sm tk70-go" data-act="tk81-tq" data-v="${esc(t.id)}">${L('Hacer el test · 3 min','Take the test · 3 min')}</button>`}return _tkAct81(t)};
+const _tkCard81=tkCard;tkCard=function(){let h=_tkCard81();
+ /* en las de test, «Marcar hecha» sobra: se marca al terminar el test */
+ tkList().forEach(t=>{if(tkDone(t.id))return;if((t.type==='test'&&t.quiz)||(t.type==='vtec'&&tvApply().some(x=>x.id===t.tech)))h=h.replace(new RegExp(`<button class="tk70-ok" data-act="tk-done" data-v="${t.id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}"[^>]*>[\\s\\S]*?</button>`),'')});return h};
+const _act81=act26;act26=function(t,act,v){
+ if(act==='tk81-tq'){const tk=tkList().find(x=>x.id===v),p=tk&&tvApply().find(x=>x.id===tk.tech);if(p){S.tkRun=tk.id;tqStart(tk.tech,p.to,'clase')}return true}
+ return _act81(t,act,v)};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v81css">#tv81{position:fixed;inset:0;z-index:100004;display:flex;align-items:flex-end;justify-content:center;background:rgb(10 11 13 / .7);animation:tv81f .2s}@keyframes tv81f{from{opacity:0}}#tv81 .tv81-c{position:relative;width:100%;max-width:520px;max-height:88vh;overflow:auto;background:rgb(10 11 13);color:rgb(237 239 240);border-radius:22px 22px 0 0;padding:22px 18px 26px;box-shadow:0 -10px 40px rgb(0 0 0 / .5);animation:tv81u .28s cubic-bezier(.2,.9,.3,1.1)}@keyframes tv81u{from{transform:translateY(40px)}}
+#tv81 h2{margin:2px 0 4px;font:800 22px Outfit,Inter,sans-serif}#tv81 .tv81-k{margin:0;font-size:13px;opacity:.75}#tv81 .tv81-s{margin:0 0 12px;opacity:.8}#tv81 .tv81-x{position:absolute;z-index:2;right:12px;top:12px;width:40px;height:40px;border:0;border-radius:12px;background:rgb(255 255 255 / .08);color:inherit;font-size:16px;cursor:pointer}
+#tv81 .tv81-r{border:1px solid rgb(255 255 255 / .12);border-radius:16px;padding:14px;margin:0 0 10px}#tv81 .tv81-r.ok{border-color:rgb(34 193 241)}#tv81 .tv81-r h3{display:flex;gap:8px;align-items:center;margin:0 0 4px;font-size:16px}#tv81 .tv81-r h3 svg{width:18px;height:18px}#tv81 .tv81-r p{margin:0 0 8px;font-size:14px;opacity:.85}
+#tv81 .tv81-bar{display:block;height:6px;border-radius:6px;background:rgb(255 255 255 / .1);overflow:hidden;margin:0 0 10px}#tv81 .tv81-bar i{display:block;height:100%;background:rgb(34 193 241)}#tv81 .tv81-b{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 8px}#tv81 .tv81-b .sc-btn{min-height:42px;padding:0 6px;font-size:14px}#tv81 .tv81-d{color:rgb(34 193 241)}#tv81 .tv81-f{margin:6px 0 0;font-size:13px;opacity:.65}#tv81 .cta{width:100%}</style>
 <style id="v80css">.wz80 .wz80-cl{display:grid;gap:8px;margin:6px 0 12px}.wz80 .wz80-r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 40px;gap:6px;align-items:center;padding:8px;border-radius:12px;background:rgb(255 255 255 / .04);box-shadow:inset 0 0 0 1px var(--line)}.wz80 .wz80-r>select:nth-of-type(2){grid-column:1/3;grid-row:2}.wz80 .wz80-r>button{grid-column:3;grid-row:1}.wz80 .wz80-r select,.wz80 .wz80-r input{min-height:42px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;font:inherit;min-width:0}
 .wz80 .wz80-code{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding:18px;border-radius:16px;border:1.5px dashed rgb(34 193 241);margin:0 0 14px}.wz80 .wz80-code span{font-weight:600;opacity:.7;grid-column:1/3}.wz80 .wz80-code b{min-width:0;overflow:hidden;text-overflow:ellipsis}.wz80 .wz80-code b{font:800 26px Outfit,Inter,sans-serif;letter-spacing:.04em;flex:1;white-space:nowrap}
 .wz80 .wz80-wa{display:inline-flex;justify-content:center;width:100%;text-decoration:none;margin:0 0 14px}.wz80 .wz80-how{margin:0 0 10px;padding-left:20px;line-height:1.6}</style>
