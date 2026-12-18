@@ -13089,12 +13089,78 @@ function np79Open(){if(document.getElementById('np79'))return;const el=document.
    .catch(x=>{b.disabled=false;b.textContent=L('Guardar y entrar','Save and sign in');e.textContent=/same|different/i.test(String(x.message||x))?L('Tiene que ser distinta de la anterior.','It must differ from the old one.'):L('No se pudo guardar. Prueba otra vez.','Could not save. Try again.')})}}
 if(RCV79.on)setTimeout(()=>{if(uid()||AUTH)np79Open()},1500);
 
+/* ================= v80 · Cuestionario completo de la academia al empezar ================= */
+/* Orden: datos → tipo → alumnos → niveles → objetivos → cómo enseñas → temporada → calendario → horario → código para alumnos */
+SC_WZ.splice(0,SC_WZ.length,'datos','type','students','levels','goals','style','mode','cal','horario','codigo');
+const WZ80_SEC={datos:['Tu academia','Your academy'],type:['Tu escuela','Your school'],students:['Tu escuela','Your school'],levels:['Tu escuela','Your school'],goals:['Objetivos','Goals'],style:['Planificación','Planning'],mode:['Planificación','Planning'],cal:['Planificación','Planning'],horario:['Horario','Schedule'],codigo:['Alumnos','Students']};
+const SC_GOALS80={retener:{ic:'Users',n:['Que no se vayan','Keep students'],d:['Menos bajas, sobre todo en blanco','Fewer drop-outs, especially white belts']},
+ captar:{ic:'UserPlus',n:['Más alumnos nuevos','More new students'],d:['Llenar clases y grupos de iniciación','Fill classes and beginner groups']},
+ asist:{ic:'CalendarDays',n:['Más asistencia','Better attendance'],d:['Que vengan 2-3 veces por semana','2-3 sessions a week']},
+ nivel:{ic:'TrendingUp',n:['Subir el nivel técnico','Raise the technical level'],d:['Currículum claro por cinturón','Clear curriculum by belt']},
+ comp:{ic:'Trophy',n:['Competir y ganar','Compete and win'],d:['Equipo de competición, medallas','Competition team, medals']},
+ grados:{ic:'Award',n:['Grados justos y ordenados','Fair, organised promotions'],d:['Evaluar con datos, no a ojo','Assess with data, not by eye']},
+ salud:{ic:'HeartPulse',n:['Menos lesiones','Fewer injuries'],d:['Carga y físico bien dosificados','Well-dosed load and strength work']},
+ gestion:{ic:'CreditCard',n:['Ordenar cobros y gestión','Sort out payments and admin'],d:['Cuotas, altas y bajas en un sitio','Fees, joins and leaves in one place']}};
+const _wzOpen80=scWzOpen;scWzOpen=function(){_wzOpen80();const d=scD(),s=d.school||{},c=d.cfg||{};
+ Object.assign(SU.wz.a,{sch:s.name&&s.name!=='Mi academia'?s.name:'',city:s.city||'',web:s.web||'',tag:s.tag||'',hours:s.hours||'',gym:s.gym||'',goals:scArr(c.goals).slice(),cls:null})};
+function wz80Ic(n){try{return ic(n)}catch(e){return ''}}
+function wz80Cls(a){if(a.cls)return a.cls;const d=scD();if(d.classes.length)return null;const lv=['kids','blanco','azul','morado'].filter(g=>(a.levels||[]).includes(g)),days=a.days&&a.days.length?a.days:[0,2,4];
+ a.cls=[];days.forEach(k=>lv.forEach(g=>a.cls.push({dow:k,time:g==='kids'?'18:00':g==='blanco'?'19:00':g==='azul'?'20:15':'21:15',grp:g,dur:g==='kids'?45:(+a.dur||60)})));return a.cls}
+function wz80Page(st,a){const w=SU.wz,n=SC_WZ.length,sec=LL(WZ80_SEC[st]||['','']);let h='',q='',ok=true;
+ const fld=(k,lab,ph,type)=>`<label class="sc-fl">${lab}<input data-wz80="${k}" type="${type||'text'}" value="${esc(a[k]||'')}" placeholder="${esc(ph||'')}"></label>`;
+ if(st==='datos'){q=L('Empecemos por tu academia','Let’s start with your academy');
+  h=`${fld('sch',L('Nombre de la academia *','Academy name *'),L('Ej. Guardia Electi Jiu-Jitsu','e.g. Alicante Jiu-Jitsu'))}${fld('city',L('Ciudad','City'),'El Campello')}
+${fld('tag',L('Lema o frase de la escuela','School motto'),L('Disciplina en el tatami, éxito en la vida','Discipline on the mat, success in life'))}${fld('hours',L('Horario de apertura','Opening hours'),L('L-V 9:00-22:00','Mon-Fri 9:00-22:00'))}
+${fld('web',L('Web o Instagram','Website or Instagram'),'guardiaelecti.com')}${fld('gym',L('Instalaciones','Facilities'),L('2 tatamis, sala de pesas','2 mats, weights room'))}
+${w.err80?`<p class="sc-err" role="alert">${esc(w.err80)}</p>`:''}<p class="sc-hint">${L('Lo verán tus alumnos al unirse. Lo puedes cambiar luego en Ajustes.','Your students see this when they join. You can change it later in Settings.')}</p>`}
+ else if(st==='goals'){q=L('¿Qué quieres conseguir este año?','What do you want to achieve this year?');const g=scArr(a.goals);ok=g.length>0;
+  h=`<div class="sc-opts">${Object.entries(SC_GOALS80).map(([v,x])=>{const on=g.includes(v);return `<button class="sc-opt${on?' on':''}" data-sc="wz80-goal" data-v="${v}" aria-pressed="${on}">${wz80Ic(x.ic)}<b>${LL(x.n)}</b><span>${LL(x.d)}</span></button>`}).join('')}</div><p class="sc-hint">${L('Elige hasta 3. Ordenan lo que te enseñamos primero en el panel.','Pick up to 3. They set what the dashboard shows you first.')}</p>`}
+ else if(st==='horario'){q=L('Tu horario de clases','Your class schedule');const cl=wz80Cls(a),dn=scDN();
+  if(!cl){const d=scD();h=`<p class="sc-hint">${L(`Ya tienes ${d.classes.length} clases en tu horario. Las cambias cuando quieras en Gestión › Horario.`,`You already have ${d.classes.length} classes. Change them anytime in Management › Schedule.`)}</p>`}
+  else{ok=cl.length>0;h=`<p class="sc-hint">${L('Te proponemos este horario según tus días y niveles. Ajusta día, hora y grupo; tus alumnos lo verán al unirse.','Here is a proposal from your days and levels. Adjust day, time and group; your students will see it when they join.')}</p>
+<div class="wz80-cl">${cl.map((c,i)=>`<div class="wz80-r"><select data-wz80c="${i}|dow" aria-label="${L('Día','Day')}">${dn.map((x,k)=>`<option value="${k}"${+c.dow===k?' selected':''}>${x}</option>`).join('')}</select>
+<input data-wz80c="${i}|time" type="time" value="${esc(c.time)}" aria-label="${L('Hora','Time')}"><select data-wz80c="${i}|grp" aria-label="${L('Grupo','Group')}">${['kids','blanco','azul','morado','mix'].map(g=>`<option value="${g}"${c.grp===g?' selected':''}>${LL(SC_GRP[g])}</option>`).join('')}</select>
+<button class="sc-btn sm ghost" data-sc="wz80-del" data-v="${i}" aria-label="${L('Quitar','Remove')}">✕</button></div>`).join('')}</div>
+<button class="sc-btn" data-sc="wz80-add">+ ${L('Añadir clase','Add class')}</button>`}}
+ else if(st==='codigo'){const code=scD().school.code||'';q=L('Tu código para alumnos','Your student code');
+  const msg=L(`¡Hola! Para entrenar con nuestra academia en OSSLAB entra en ${BASE61} y al registrarte pon el código ${code}`,`Hi! To train with our academy on OSSLAB go to ${BASE61} and enter code ${code} when you sign up`);
+  h=`<div class="wz80-code"><span>${L('Código','Code')}</span><b id="wz80-code">${esc(code)}</b><button class="sc-btn" data-sc="wz80-copy" data-v="${esc(code)}">${wz80Ic('Copy')} ${L('Copiar','Copy')}</button></div>
+<a class="sc-btn pri wz80-wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${L('Enviar por WhatsApp a mis alumnos','Send to my students on WhatsApp')}</a>
+<ol class="wz80-how"><li>${L('El alumno se registra en la app y pone este código.','The student signs up and enters this code.')}</li><li>${L('Te llega su solicitud con sus datos: la aceptas en un toque.','You get their request with their details: accept in one tap.')}</li><li>${L('Desde ahí ve tu horario, sus tareas y evaluaciones.','From then on they see your schedule, their tasks and reviews.')}</li></ol>`}
+ const last=w.i===n-1;
+ return `<div class="scp"><header class="scp-top">${scLogo()}<nav>${langToggle()}${scD().cfg.done?`<button class="sc-btn ghost" data-sc="wz-cancel">${L('Cancelar','Cancel')}</button>`:''}</nav></header>
+<div class="sc-wz wz80"><p class="sc-step">${L('Paso','Step')} ${w.i+1}/${n} · ${sec}</p><div class="sc-prog"><span style="width:${(w.i+1)*100/n}%"></span></div>
+<h1 id="sc-wq" tabindex="-1">${q}</h1>${h}
+<div class="sc-wnav">${w.i?`<button class="sc-btn" data-sc="wz-back">${L('Atrás','Back')}</button>`:'<span></span>'}<button class="sc-btn pri" data-sc="wz-next" ${ok?'':'disabled'}>${last?L('Crear mi academia y mi plan','Create my academy and plan'):L('Siguiente','Next')}</button></div></div></div>`}
+const _wz80=scWizard;scWizard=function(){const w=SU.wz;if(!w)return _wz80();const st=SC_WZ[w.i];if(['datos','goals','horario','codigo'].includes(st))return wz80Page(st,w.a);
+ return _wz80().replace(L('Estrategia de enseñanza','Teaching strategy'),LL(WZ80_SEC[st]||['','']))};
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset||!SU.wz)return;if(t.dataset.wz80)SU.wz.a[t.dataset.wz80]=t.value;
+ if(t.dataset.wz80c){const [i,k]=t.dataset.wz80c.split('|'),c=SU.wz.a.cls&&SU.wz.a.cls[+i];if(c)c[k]=k==='dow'?+t.value:t.value}},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!SU.wz||!t.dataset.wz80c)return;const [i,k]=t.dataset.wz80c.split('|'),c=SU.wz.a.cls&&SU.wz.a.cls[+i];if(c)c[k]=k==='dow'?+t.value:t.value},true);
+const _scAct80=scAct;scAct=function(a,v,el){const w=SU.wz;
+ if(a==='wz80-goal'&&w){const g=scArr(w.a.goals);w.a.goals=g.includes(v)?g.filter(x=>x!==v):g.length>=3?g:g.concat(v);render();return}
+ if(a==='wz80-add'&&w){const cl=w.a.cls=w.a.cls||[];const p=cl[cl.length-1]||{dow:0,time:'19:00',grp:'mix',dur:+w.a.dur||60};cl.push(Object.assign({},p));render();return}
+ if(a==='wz80-del'&&w){(w.a.cls||[]).splice(+v,1);render();return}
+ if(a==='wz80-copy'){try{navigator.clipboard.writeText(v)}catch(e){}scFlash(L('Código copiado','Code copied'));return}
+ if(a==='wz-next'&&w){const st=SC_WZ[w.i];
+  if(st==='datos'){const i=document.querySelector('[data-wz80=sch]');if(i)w.a.sch=i.value;if(!String(w.a.sch||'').trim()){w.err80=L('Escribe el nombre de tu academia.','Enter your academy name.');render();scFocus('[data-wz80=sch]');return}w.err80=''}
+  if(st==='cal')w.a.cls=null; /* rehace la propuesta de horario con los días elegidos */}
+ return _scAct80(a,v,el)};
+const _wzFin80=scWzFinish;scWzFinish=function(){const a=SU.wz.a,d=scD();
+ Object.assign(d.school,{name:String(a.sch||'').trim()||d.school.name,city:String(a.city||'').trim(),web:String(a.web||'').trim(),tag:String(a.tag||'').trim(),hours:String(a.hours||'').trim(),gym:String(a.gym||'').trim()});
+ d.cfg.goals=scArr(a.goals);
+ if(!d.classes.length&&a.cls&&a.cls.length){const tp=scArr(a.type);a.cls.slice().sort((x,y)=>x.dow-y.dow||String(x.time).localeCompare(y.time)).forEach((c,n)=>d.classes.push({id:'c'+(n+1)+scId().slice(0,3),name:LL(SC_GRP[c.grp]||SC_GRP.mix).split(' · ')[0],dow:+c.dow,time:c.time||'19:00',dur:+c.dur||(+a.dur||60),grp:c.grp,cap:20,mod:!tp.includes('bjj')?'nogi':'gi'}))}
+ _wzFin80();try{if(typeof clSchedulePush==='function')clSchedulePush()}catch(e){}};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v80css">.wz80 .wz80-cl{display:grid;gap:8px;margin:6px 0 12px}.wz80 .wz80-r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 40px;gap:6px;align-items:center;padding:8px;border-radius:12px;background:rgb(255 255 255 / .04);box-shadow:inset 0 0 0 1px var(--line)}.wz80 .wz80-r>select:nth-of-type(2){grid-column:1/3;grid-row:2}.wz80 .wz80-r>button{grid-column:3;grid-row:1}.wz80 .wz80-r select,.wz80 .wz80-r input{min-height:42px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;font:inherit;min-width:0}
+.wz80 .wz80-code{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding:18px;border-radius:16px;border:1.5px dashed rgb(34 193 241);margin:0 0 14px}.wz80 .wz80-code span{font-weight:600;opacity:.7;grid-column:1/3}.wz80 .wz80-code b{min-width:0;overflow:hidden;text-overflow:ellipsis}.wz80 .wz80-code b{font:800 26px Outfit,Inter,sans-serif;letter-spacing:.04em;flex:1;white-space:nowrap}
+.wz80 .wz80-wa{display:inline-flex;justify-content:center;width:100%;text-decoration:none;margin:0 0 14px}.wz80 .wz80-how{margin:0 0 10px;padding-left:20px;line-height:1.6}</style>
 <style id="v79bcss">#np79{position:fixed;inset:0;z-index:100006;display:grid;place-items:center;padding:20px;background:rgb(10 11 13 / .86)}#np79 .np79-c{width:100%;max-width:380px;background:var(--card,rgb(255 255 255));color:var(--ink,rgb(10 11 13));border-radius:20px;padding:22px;box-shadow:0 20px 60px rgb(0 0 0 / .5)}#np79 h2{margin:10px 0 4px;font:800 22px Outfit,Inter,sans-serif}#np79 p{margin:0 0 12px;color:var(--muted,rgb(61 68 75))}#np79 .np79-e{color:rgb(200 60 50);min-height:1em;margin:6px 0}#np79 .cta{width:100%}.np79-t{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:100006;background:rgb(10 11 13);color:rgb(238 240 241);padding:12px 18px;border-radius:14px;font:600 14px Inter,sans-serif;box-shadow:0 8px 30px rgb(0 0 0 / .35)}</style>
 <style id="v79css">.pw79{position:relative;display:block;width:100%}.pw79>input{width:100%;padding-right:48px!important;box-sizing:border-box}.pw79-b{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center;border:0;background:none;color:rgb(162 169 174);cursor:pointer;border-radius:10px}.pw79-b svg{width:20px;height:20px}.pw79-b[aria-pressed=true]{color:rgb(34 193 241)}</style>
 <style id="v78css">#app .an78{position:relative;overflow:hidden;display:flex;align-items:stretch;min-height:150px;border-radius:20px;background:rgb(10 11 13);box-shadow:0 0 0 1.5px var(--ac),0 0 24px color-mix(in srgb,var(--ac) 40%,transparent),0 14px 30px rgb(0 0 0 / .45);animation:fl64slam .55s cubic-bezier(.3,1.4,.4,1) both}
