@@ -13458,7 +13458,7 @@ ${rows.map(x=>`<tr><td>${fdate(x.date)}</td><td>${esc(x.concept||'')}</td><td>${
 </tbody></table></div><p class="sc-fine">${L('El resultado es una guía de caja: cuotas cobradas + otros ingresos − gastos. Para impuestos, exporta el CSV para tu gestoría.','The result is a cash guide: collected fees + other income − expenses. For tax, export the CSV for your accountant.')}</p></section>`}
 
 /* ---------- vistas nuevas y acciones ---------- */
-const SC85V={equipo:scEquipo85,miplan:scMiPlan85,planif:scPlanif85,tesoreria:scTes85};
+const SC85V={equipo:()=>scEquipo85(),miplan:()=>scMiPlan85(),planif:()=>scPlanif85(),tesoreria:()=>scTes85()};
 const _scShell85=scShell;scShell=function(){const v=SU.view;let h;
  if(SC85V[v]){const real=v;SU.view='panel';h=_scShell85();SU.view=real;
   const it=scNavFlat().find(x=>x[0]===real);const b=h.indexOf('<div class="sc-body">'),e=h.lastIndexOf('</div></main>');
@@ -13515,6 +13515,8 @@ const _scSeed85=scSeed;scSeed=function(){const d=_scSeed85(),t=today(),y=t.getFu
  d.inc85=[{id:'i1',cat:'seminario',amt:600,date:D(0,2),concept:L('Seminario de pasaje','Passing seminar')},{id:'i2',cat:'tienda',amt:280,date:D(0,6),concept:L('Rashguards del equipo','Team rashguards')},{id:'i3',cat:'privadas',amt:240,date:D(-1,20),concept:L('Clases privadas','Private classes')},{id:'i4',cat:'matricula',amt:150,date:D(-2,3),concept:L('Matrículas de septiembre','September sign-ups')}];
  /* meses anteriores: cuotas para que la gráfica tenga historia */
  const act=d.members.filter(m=>m.status==='activo');for(let i=1;i<=5;i++){const ym=ymK(new Date(y,mo-i,1,12));if((d.pay||[]).some(p=>p.ym===ym))continue;act.forEach((m,j)=>{if(j%9===i%9&&i<3)return;d.pay.push({id:'p'+i+'_'+m.id,ym,mid:m.id,amt:m.fee,st:'pagado'})})}
+ /* dos alumnos que llevan semanas sin venir, para ver el aviso */
+ const lim=iso(scAddD(t,-20));act.slice(-2).forEach(m=>{Object.entries(d.log||{}).forEach(([k,l])=>{if(k>=lim&&l.att)l.att=l.att.filter(x=>x!==m.id)})});
  const mon=sc85Mon(0);d.wkNotes85={[mon]:L('Bloque de pie: insistir en la postura antes del derribo. Marcos y Lucía listos para raya el viernes. Revisar rodilla de Hugo.','Standing block: posture before the takedown. Marcos and Lucía ready for a stripe on Friday. Check Hugo’s knee.')};
  return d};
 
@@ -13532,6 +13534,63 @@ ${evs.length?`<p class="ac85-k">${L('Próximos eventos','Upcoming events')}</p>$
 const _hoy85=hoyTab;hoyTab=function(){let h=_hoy85();try{const c=ac85Card();if(c){const i=h.indexOf('</section>',h.indexOf('id="tk70"'));if(h.includes('id="tk70"')&&i>0)h=h.slice(0,i+10)+c+h.slice(i+10);else{const j=h.indexOf('<section');h=j<0?h+c:h.slice(0,j)+c+h.slice(j)}}}catch(e){console.warn('[osslab] academia',e)}return h};
 const _tkAct85=tkAct;tkAct=function(t){let h=_tkAct85(t);if(t.url&&t.type==='vtec')h+=`<a class="cta lx sm tk70-go" href="${esc(t.url)}" target="_blank" rel="noopener">${L('Vídeo del profe','Coach’s video')}</a>`;return h};
 
+/* ---------- v85b · logo de la academia, avisos por WhatsApp y limpieza del inicio ---------- */
+function sc85Wa(tel,msg){const dgt=String(tel||'').replace(/[^\d+]/g,'').replace(/^\+/,'');if(dgt.length<9)return '';const n=dgt.length===9?'34'+dgt:dgt;return `https://wa.me/${n}?text=${encodeURIComponent(msg)}`}
+function sc85WaBtn(m,msg,lab){const u=sc85Wa(m.tel||m.phone,msg);return u?`<a class="sc-btn sm sc85-wa" href="${esc(u)}" target="_blank" rel="noopener">${lab||'WhatsApp'}</a>`:''}
+/* logo: en el hero, en Ajustes y para los alumnos */
+const _sc85Ava=sc85Ava;
+const _scPanel85b=scPanel;scPanel=function(){let h=_scPanel85b();const d=scD();if(d.school.logo)h=h.replace(/<span class="sc85-logo" aria-hidden="true">[^<]*<\/span>/,`<img class="sc85-logo img" src="${esc(d.school.logo)}" alt="">`);return h};
+const _aj85b=scAjustes;scAjustes=function(){const d=scD(),lg=d.school.logo;return `<section class="sc-card sc85-lg"><h2>${ic('Building2')} ${L('Imagen de la academia','Academy branding')}</h2><div class="sc85-lgr"><label class="sc85-phl">${lg?`<img class="sc85-logo img" src="${esc(lg)}" alt="">`:`<span class="sc85-logo">${esc(sc85Ini(d.school.name))}</span>`}<span>${ic('Camera')} ${lg?L('Cambiar logo','Change logo'):L('Subir logo','Upload logo')}</span><input type="file" accept="image/*" id="sc85-logo" hidden></label>
+<div><p class="sc-hint">${L('Sale en tu inicio y en la app de tus alumnos, junto al equipo técnico y los eventos.','Shown on your home and in your students’ app, with the team and events.')}</p>${lg?`<button class="sc-btn sm ghost" data-sc="sc85-logo-del">${ic('Trash')} ${L('Quitar logo','Remove logo')}</button>`:''}</div></div></section>`+_aj85b()};
+document.addEventListener('change',e=>{const t=e.target;if(!t||t.id!=='sc85-logo'||!SC.on)return;sc85Photo(t.files&&t.files[0]).then(u=>{scD().school.logo=u;scSave();try{clSchedulePush()}catch(_){}scFlash(L('Logo guardado','Logo saved'));scRe()}).catch(()=>scFlash(L('No se pudo leer la imagen.','Could not read the image.')))});
+const _pubX85b=sc85PubExtra;sc85PubExtra=function(d){const o=_pubX85b(d);o.info.logo=d.school.logo||null;return o};
+const _ac85b=ac85Card;ac85Card=function(){let h=_ac85b();try{const a=linkAcad(),lg=a&&a.school&&a.school.info&&a.school.info.logo;if(h&&lg)h=h.replace(/<h3>[^]*?<\/svg>/,`<h3><img class="ac85-logo" src="${esc(lg)}" alt="">`)}catch(e){}return h};
+/* alumnos sin venir: escribirles en un toque */
+const _scAlu85b=scAlumnos;scAlumnos=function(){let h=_scAlu85b();const d=scD(),risk=sc85Risk(d);if(!risk.length)return h;
+ const list=`<div class="sc85-risk">${risk.slice(0,8).map(m=>{const last=sc85Last(d,m.id);return `<div class="sc85-rr"><span><b>${esc(m.name)}</b><small>${last?L('Última clase ','Last class ')+fdate(last):L('Sin clases registradas','No classes logged')}</small></span>${sc85WaBtn(m,L(`¡Hola ${scFirst(m.name)}! Te echamos de menos en el tatami. ¿Te esperamos esta semana? Oss 🥋`,`Hi ${scFirst(m.name)}! We miss you on the mat. See you this week? Oss 🥋`),L('Escribir','Message'))}</div>`}).join('')}</div>`;
+ return h.replace(/(<h2>[^]*?sin venir 14 días<\/h2>)<p class="sc85-mut">[^]*?<\/p>/,`$1${list}`)};
+/* cuotas pendientes: recordatorio por WhatsApp */
+const _scFin85b=scFin;scFin=function(){let h=_scFin85b();const d=scD(),k=SU.finM||ymK(today()),pend=d.pay.filter(p=>p.ym===k&&p.st!=='pagado');if(!pend.length)return h;const mn=scMN()[p2d(k+'-01').getMonth()];
+ const withTel=pend.map(p=>[p,scMemb(d,p.mid)]).filter(([,m])=>m&&(m.tel||m.phone));
+ const box=`<section class="sc-card sc85-due"><h2>${ic('Bell')} ${pend.length} ${L('cuotas sin cobrar','unpaid fees')} · ${eur(pend.reduce((a,p)=>a+(+p.amt||0),0))}</h2>${withTel.length?`<div class="sc85-risk">${withTel.slice(0,10).map(([p,m])=>`<div class="sc85-rr"><span><b>${esc(m.name)}</b><small>${eur(p.amt)} · ${esc(scPayN(p.st))}</small></span>${sc85WaBtn(m,L(`Hola ${scFirst(m.name)}, te recordamos la cuota de ${mn} (${eur(p.amt)}). ¡Gracias! Oss`,`Hi ${scFirst(m.name)}, a reminder about the ${mn} fee (${eur(p.amt)}). Thanks! Oss`),L('Recordar','Remind'))}</div>`).join('')}</div>`:`<p class="sc-hint">${L('Añade el teléfono en la ficha del alumno para recordarle el pago por WhatsApp en un toque.','Add the phone on the student record to remind them by WhatsApp in one tap.')}</p>`}</section>`;
+ const i=h.indexOf('<div class="sc-tw">');return i<0?h+box:h.slice(0,i)+box+h.slice(i)};
+const _scAct85b=scAct;scAct=function(a,v,el){if(a==='sc85-logo-del'){delete scD().school.logo;scSave();try{clSchedulePush()}catch(_){}scRe();return}return _scAct85b(a,v,el)};
+
+/* ---------- v85c · «Listos para grado» compacto: 6 a la vista y el resto al pulsar ---------- */
+const _scAlu85c=scAlumnos;scAlumnos=function(){let h=_scAlu85c();const n=scReady(scD()).length;if(n<=6)return h;
+ return h.replace('<div class="sc-card sc-ready">',`<div class="sc-card sc-ready${SU.rdAll85?' all':''}">`).replace(/(<div class="sc-card sc-ready[^"]*"><h2>[^]*?<\/h2>)/,`$1<button class="sc-btn sm sc85-rdall" data-sc="sc85-rdall">${SU.rdAll85?L('Ver menos','Show less'):L(`Ver los ${n}`,`Show all ${n}`)}</button>`)};
+const _scAct85c=scAct;scAct=function(a,v,el){if(a==='sc85-rdall'){SU.rdAll85=!SU.rdAll85;scRe();return}return _scAct85c(a,v,el)};
+
+/* ---------- v85d · primeros pasos de la academia (desaparece al completarlos) ---------- */
+function sc85Steps(d){const mon=sc85Mon(0);return [
+ {k:'team',ok:sc85Arr(d,'team85').length>0,n:L('Presenta a tu equipo técnico','Introduce your coaching team'),v:'sc85-team-new'},
+ {k:'code',ok:d.members.length>0,n:L('Comparte tu código con tus alumnos','Share your code with your students'),v:'sc85-copy',val:d.school.code},
+ {k:'ev',ok:sc85Arr(d,'events85').length>0,n:L('Añade tu próxima competición o evento','Add your next competition or event'),v:'view',val:'miplan'},
+ {k:'wk',ok:Object.values(sc85Obj(d,'wkNotes85')).some(x=>String(x).trim())||Object.keys(sc85Obj(d,'wkCont85')).length>0,n:L('Prepara la semana: notas y técnica','Plan the week: notes and technique'),v:'view',val:'planif'},
+ {k:'cash',ok:sc85Arr(d,'rec85').length+sc85Arr(d,'exp85').length>0,n:L('Apunta tus gastos fijos (alquiler…)','Log your fixed costs (rent…)'),v:'view',val:'tesoreria'}]}
+const _scPanel85d=scPanel;scPanel=function(){let h=_scPanel85d();const d=scD(),st=sc85Steps(d),done=st.filter(x=>x.ok).length;if(done===st.length||d.steps85off)return h;
+ const box=`<section class="sc-card sc85-steps"><div class="sc85-h2r"><h2>${ic('Flag')} ${L('Primeros pasos','First steps')} · ${done}/${st.length}</h2><button class="sc-btn sm ghost" data-sc="sc85-steps-off">${L('Ocultar','Hide')}</button></div>${sc85Bar(done/st.length)}
+<ol>${st.map(x=>`<li class="${x.ok?'ok':''}">${x.ok?ic('Check'):'<i></i>'}${x.ok?`<span>${x.n}</span>`:`<button class="link" data-sc="${x.v}"${x.val?` data-v="${esc(x.val)}"`:''}>${x.n}</button>`}</li>`).join('')}</ol></section>`;
+ const i=h.indexOf('<div class="sc85-blocks">');return i<0?box+h:h.slice(0,i)+box+h.slice(i)};
+const _scAct85d=scAct;scAct=function(a,v,el){if(a==='sc85-steps-off'){scD().steps85off=1;scSave();scRe();return}return _scAct85d(a,v,el)};
+
+/* ---------- v85e · convocatoria de alumnos a competiciones y previsión de caja ---------- */
+const _scMiPlan85e=scMiPlan85;scMiPlan85=function(){let h=_scMiPlan85e();const d=scD(),act=d.members.filter(m=>m.status==='activo');
+ sc85Arr(d,'events85').forEach(e=>{if(e.type!=='comp')return;const who=(e.who||[]).filter(id=>scMemb(d,id)),open=SU.evw85===e.id;
+  const blk=`<div class="sc85-who"><button class="sc-btn sm" data-sc="sc85-evw" data-v="${esc(e.id)}">${ic('Users')} ${who.length?L(`${who.length} compiten`,`${who.length} competing`):L('Convocar alumnos','Pick competitors')}</button>${who.length&&!open?`<span class="sc85-mut">${who.slice(0,6).map(id=>esc(scFirst(scMemb(d,id).name))).join(', ')}${who.length>6?'…':''}</span>`:''}
+${open?`<div class="sc85-whol">${act.map(m=>{const on=who.includes(m.id);return `<button class="sc-chip${on?' on':''}" data-sc="sc85-evm" data-v="${esc(e.id)}|${esc(m.id)}" aria-pressed="${on}">${esc(m.name)}</button>`}).join('')||`<p class="sc-empty">${L('Aún no tienes alumnos.','No students yet.')}</p>`}</div>`:''}</div>`;
+  const key=`data-sc="sc85-ev-del" data-v="${esc(e.id)}"`,i=h.indexOf(key);if(i<0)return;const end=h.indexOf('</div>',h.indexOf('</button>',i))+6;h=h.slice(0,end)+blk+h.slice(end)});return h};
+const _scTes85e=scTes85;scTes85=function(){let h=_scTes85e();const d=scD(),mrr=d.members.filter(m=>m.status==='activo').reduce((a,m)=>a+(+m.fee||0),0),fix=sc85Arr(d,'rec85').reduce((a,x)=>a+(+x.amt||0),0),fc=mrr-fix;
+ const box=`<section class="sc-card sc85-fc"><h2>${ic('TrendingUp')} ${L('Previsión del mes que viene','Next month forecast')}</h2><div class="sc85-fcr"><div><small>${L('Cuotas de alumnos activos','Active members’ fees')}</small><b>${eur(mrr)}</b></div><div><small>${L('Gastos fijos','Fixed costs')}</small><b>−${eur(fix)}</b></div><div class="${fc<0?'neg':'pos'}"><small>${L('Margen previsto','Expected margin')}</small><b>${eur(fc)}</b></div></div>
+<p class="sc-hint">${fc<0?L(`Te faltan ${Math.ceil(-fc/Math.max(1,mrr/Math.max(1,d.members.filter(m=>m.status==='activo').length)))} alumnos para cubrir los gastos fijos.`,`You need ${Math.ceil(-fc/Math.max(1,mrr/Math.max(1,d.members.filter(m=>m.status==='activo').length)))} more students to cover fixed costs.`):L('Con los alumnos activos cubres los gastos fijos. Los ingresos extra (seminarios, tienda) son margen.','Active members cover your fixed costs. Extra income (seminars, shop) is margin.')}</p></section>`;
+ const i=h.indexOf('<section class="sc-card">');return i<0?h+box:h.slice(0,i)+box+h.slice(i)};
+const _scAct85e=scAct;scAct=function(a,v,el){
+ if(a==='sc85-evw'){SU.evw85=SU.evw85===v?null:v;scRe();return}
+ if(a==='sc85-evm'){const [eid,mid]=String(v).split('|'),d=scD(),e=sc85Arr(d,'events85').find(x=>x.id===eid);if(e){e.who=e.who||[];e.who=e.who.includes(mid)?e.who.filter(x=>x!==mid):e.who.concat(mid);scSave();try{clSchedulePush()}catch(_){}}scRe();return}
+ return _scAct85e(a,v,el)};
+const _pubX85e=sc85PubExtra;sc85PubExtra=function(d){const o=_pubX85e(d);o.events=o.events.map((e,i)=>{const src=sc85Next(d)[i];return Object.assign(e,{n:src&&src.who?src.who.length:0})});return o};
+
+const _scSeed85e=scSeed;scSeed=function(){const d=_scSeed85e(),ids=d.members.filter(m=>m.status==='activo').slice(0,6).map(m=>m.id);(d.events85||[]).forEach(e=>{if(e.id==='ev1')e.who=ids});return d};
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
@@ -13539,6 +13598,13 @@ if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.r
 </script>
 
 <style id="v85css">
+.sc85-who{grid-column:1/-1;display:grid;gap:8px;margin:-2px 0 6px 60px}.sc85-who>.sc-btn{justify-self:start;display:inline-flex;gap:6px;align-items:center}.sc85-who .lic{width:15px;height:15px}.sc85-whol{display:flex;flex-wrap:wrap;gap:6px}
+.sc85-fcr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.sc85-fcr>div{padding:12px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);display:grid}.sc85-fcr small{opacity:.7;font-size:12px}.sc85-fcr b{font:800 22px Outfit,Inter,sans-serif}.sc85-fcr .pos b{color:rgb(30 150 90)}.sc85-fcr .neg b{color:rgb(200 90 40)}
+.sc85-steps{margin:0 0 16px}.sc85-steps ol{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}.sc85-steps li{display:flex;gap:10px;align-items:center}.sc85-steps li i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none}.sc85-steps li.ok{opacity:.6;text-decoration:line-through}.sc85-steps li .lic{width:18px;height:18px;color:rgb(40 170 100)}.sc85-steps .link{text-align:left}
+.sc-ready:not(.all) .sc-rc:nth-child(n+7){display:none}.sc-ready{position:relative}.sc85-rdall{position:absolute;right:16px;top:14px}
+.sc85-logo.img{object-fit:cover;padding:0;background:rgb(255 255 255)}.sc85-sub+.sc-kpis{display:none}.sc85-lgr{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.sc85-lg .sc85-logo{width:72px;height:72px}
+.sc85-risk{display:grid;gap:6px;margin-top:6px}.sc85-rr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.sc85-rr span{display:grid;min-width:0}.sc85-rr small{opacity:.7;font-size:12px}.sc85-wa{background:rgb(37 170 90)!important;color:rgb(255 255 255)!important;text-decoration:none;flex:none}
+.ac85-logo{width:28px;height:28px;border-radius:8px;object-fit:cover}
 .sch>.sc-main{width:100%;box-sizing:border-box;justify-self:stretch}.sc-body>.sc85-blocks~.sc-legend46,.sc-body>.sc85-hero~.sc-legend46{display:none}
 .sc85-hero{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;padding:22px;border-radius:22px;margin:0 0 16px;color:rgb(237 239 240);background:radial-gradient(120% 140% at 0% 0%,rgb(20 64 86) 0%,rgb(10 11 13) 55%,rgb(10 11 13) 100%);box-shadow:0 10px 30px rgb(0 0 0 / .35),inset 0 0 0 1px rgb(255 255 255 / .06)}
 .sc85-hid{display:flex;gap:16px;align-items:center;min-width:0}.sc85-hid h2{margin:0;font:800 26px/1.1 Outfit,Inter,sans-serif}.sc85-hid p{margin:4px 0 0;opacity:.85}.sc85-meta{font-size:13px;opacity:.7!important;display:flex;gap:4px;align-items:center;flex-wrap:wrap}.sc85-meta .lic{width:14px;height:14px}

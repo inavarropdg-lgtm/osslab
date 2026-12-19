@@ -168,3 +168,35 @@ def test_alumno_ve_equipo_y_eventos(mundo):
     t = A.pg.inner_text('#ac85')
     assert 'Profe Uno' in t and 'Open Test' in t
     assert P.errors == [] and A.errors == []
+
+
+def test_extras_convocatoria_prevision_pasos_y_avisos(app):
+    _demo(app)
+    pg = app.pg
+    # convocar alumnos a una competición
+    _ver(app, 'miplan')
+    eid = app.ev("scD().events85.find(e=>e.type==='comp'&&e.date>=iso(today())).id")
+    n = len(app.ev(f"scD().events85.find(e=>e.id==='{eid}').who||[]"))
+    app.click(f'[data-sc=sc85-evw][data-v={eid}]', 200)
+    mid = app.ev("scD().members.find(m=>m.status==='activo'&&!scD().events85.find(e=>e.id==='%s').who.includes(m.id)).id" % eid)
+    app.click(f'[data-sc=sc85-evm][data-v="{eid}|{mid}"]', 200)
+    assert len(app.ev(f"scD().events85.find(e=>e.id==='{eid}').who")) == n + 1
+    # previsión de caja
+    _ver(app, 'tesoreria')
+    assert pg.locator('.sc85-fc').count() == 1
+    # alumnos sin venir y «listos para grado» compacto
+    _ver(app, 'alumnos')
+    assert pg.locator('.sc85-risk .sc85-rr').count() == 2
+    assert pg.locator('.sc-ready .sc-rc:visible').count() == 6
+    app.click('[data-sc=sc85-rdall]', 200)
+    assert pg.locator('.sc-ready .sc-rc:visible').count() > 6
+    # cuotas pendientes con aviso
+    _ver(app, 'finanzas')
+    assert pg.locator('.sc85-due').count() == 1
+    # primeros pasos en una academia nueva
+    app.ev("(()=>{const d=scBlank('Nueva','Alicante');d.cfg.done=true;SC.acc.nb={hash:'',owner:'',plan:'pro',trial:iso(today()),d};SC.cur='nb';scSave();SU.view='panel';scRe()})()")
+    pg.wait_for_timeout(200)
+    assert pg.locator('.sc85-steps li').count() == 5 and pg.locator('.sc85-steps li.ok').count() == 0
+    app.click('[data-sc=sc85-steps-off]', 200)
+    assert pg.locator('.sc85-steps').count() == 0
+    assert app.errors == []
