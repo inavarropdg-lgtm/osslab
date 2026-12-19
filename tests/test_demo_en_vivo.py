@@ -193,3 +193,32 @@ def test_intro_real_sin_atajos(browser):
     assert errs == [], errs
     ctx.close()
     shutil.rmtree(d, ignore_errors=True)
+
+
+def test_alumna_de_ejemplo(demo):
+    tab, real, ctx = demo
+    A = tab()
+    A.click('[data-act=acct-open][data-v=login]')
+    A.wait_for_timeout(300)
+    A.fill('#acc-email', 'alumno@demo.osslab')
+    A.dispatch_event('#acc-email', 'input')
+    A.fill('#acc-pw', 'demo1234')
+    A.click('[data-act=acc-pw]')
+    A.wait_for_timeout(3000)
+    assert ev(A, '!!uid()') and not ev(A, 'SC.on'), 'Entra como alumna'
+    A.wait_for_timeout(2500)
+    assert ev(A, 'S.phaseApp&&!!S.a'), 'La alumna de ejemplo entra directa a la app con su plan'
+    assert ev(A, 'S.link&&S.link.status') == 'vinculado'
+    assert ev(A, 'linkAcad().school.code') == 'OSS-DEMO'
+    assert len(ev(A, 'linkAcad().school.team')) == 3, 'Ve el equipo técnico de la escuela'
+    # y el profe la tiene en su lista
+    E = tab()
+    E.click('[data-act=acct-open][data-v=login]')
+    E.wait_for_timeout(300)
+    E.fill('#acc-email', 'profe@demo.osslab')
+    E.dispatch_event('#acc-email', 'input')
+    E.fill('#acc-pw', 'demo1234')
+    E.click('[data-act=acc-pw]')
+    E.wait_for_timeout(3000)
+    assert ev(E, "scD().members.some(m=>m.name==='Marta García'&&m.link)")
+    assert real == [] and A.errors == [] and E.errors == []
