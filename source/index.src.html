@@ -13223,6 +13223,30 @@ const _scAct83=scAct;scAct=function(a,v,el){
    .catch(e=>{MS83.busy=false;MS83.err=/nombre_repetido/.test(String(e.message||e))?L('Ya tienes una escuela con ese nombre. Usa otro distinto.','You already have a school with that name.'):L('No se pudo crear. Prueba otra vez.','Could not create it. Try again.');scRe()});return}
  return _scAct83(a,v,el)};
 
+/* ================= v84 · Nueva escuela con un email que ya tiene cuenta ================= */
+/* Si el email ya existe, se entra con esa contraseña y se crea la escuela nueva en la misma cuenta
+   (o se abre, si ya tienes una escuela con ese nombre). */
+function ms84AddSchool(sch,city){return clStaffAcademies().then(rows=>{const same=(rows||[]).find(r=>ms83Strip(r.academies.name).trim()===ms83Strip(sch).trim());
+ if(same){ms83Pick(same.academy_id);return clOpenStaff().then(ok=>({ok,opened:true}))}return clCreateAcademy(sch,city).then(ok=>({ok,opened:false}))})}
+const _scAct84=scAct;scAct=function(a,v,el){
+ if(supaOn()&&a==='signup-go'){const sch=scVal('sc-f-sch'),city=scVal('sc-f-city'),name=scVal('sc-f-name'),mail=mailNorm(scVal('sc-f-mail')),pass=scVal('sc-f-pass');
+  SU.form={sch,city,name,mail};if(!sch||!mail||pass.length<8){SU.err=L('Rellena el nombre de la academia, tu email y una contraseña de 8 caracteres o más.','Fill in academy name, your email and a password of 8+ characters.');render();return}
+  SU.err='';SU.sent='';SU.busy=true;render();
+  const viaLogin=()=>sb('/auth/v1/token?grant_type=password',{method:'POST',body:{email:mail,password:pass},auth:false})
+   .then(j=>{setSession(j);return ms84AddSchool(sch,city)})
+   .then(r=>{SU.busy=false;if(!r.ok){SU.err=L('No se pudo abrir la escuela. Prueba otra vez.','Could not open the school. Try again.');render()}})
+   .catch(e=>{SU.busy=false;const m=String(e.message||e);
+    SU.err=/invalid|credentials|password/i.test(m)?L('Ese email ya tiene cuenta, pero la contraseña no coincide. Escribe la contraseña de tu cuenta y crearemos esta escuela dentro de ella.','That email already has an account, but the password does not match. Enter your account password and we will add this school to it.')
+     :/not.?confirmed/i.test(m)?L('Ese email tiene una cuenta sin confirmar: abre el correo de confirmación que te enviamos.','That email has an unconfirmed account: open the confirmation email we sent you.')
+     :/nombre_repetido/.test(m)?L('Ya tienes una escuela con ese nombre.','You already have a school with that name.'):suErr(e);render()});
+  sb(`/auth/v1/signup?redirect_to=${encodeURIComponent(BASE61+'?escuelas=1')}`,{method:'POST',auth:false,body:{email:mail,password:pass,data:{full_name:name||sch,academy_name:sch,academy_city:city}}})
+   .then(j=>{const r=signupDone61(j);if(r==='exists')return viaLogin();SU.busy=false;
+    if(r==='in'){setSession(j);return clAfterAuth()}
+    SU.page='login';SU.form.mail=mail;SU.sent=mail;render()})
+   .catch(e=>{const k=mailErr61(e);if(k==='email_registrado')return viaLogin();SU.busy=false;
+    SU.err=k==='rate'?L('Ahora mismo no podemos enviar más correos. Espera unos minutos.','We cannot send more emails right now. Wait a few minutes.'):k;render()});return}
+ return _scAct84(a,v,el)};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
