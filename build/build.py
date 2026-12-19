@@ -109,3 +109,12 @@ B.build(out)
 # quitar el gancho de pruebas
 h=open(out).read().replace('/*DBG*/window.__ossEval=c=>eval(c);','')
 open(out,'w').write(h);print('ok ->',out)
+# página de demo: misma app con Supabase y correo simulados en el navegador (no toca la base de datos real)
+demo_js=open(os.path.join(HERE,'..','source','demo.js')).read()
+i=h.find('<meta charset="utf-8">')
+assert i>=0,'sin meta charset'
+i+=len('<meta charset="utf-8">')
+dh=h[:i]+'<meta name="robots" content="noindex"><script>'+demo_js+'</script>'+h[i:]
+dh=re.sub(r'<title>[^<]*</title>','<title>OSSLAB · Demo en vivo</title>',dh,count=1)
+os.makedirs(os.path.join(HERE,'..','demo'),exist_ok=True)
+open(os.path.join(HERE,'..','demo','index.html'),'w').write(dh);print('ok -> demo/index.html')
