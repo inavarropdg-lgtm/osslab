@@ -13560,6 +13560,9 @@ const _scAct85e=scAct;scAct=function(a,v,el){
 const _pubX85e=sc85PubExtra;sc85PubExtra=function(d){const o=_pubX85e(d);o.events=o.events.map((e,i)=>{const src=sc85Next(d)[i];return Object.assign(e,{n:src&&src.who?src.who.length:0})});return o};
 
 const _scSeed85e=scSeed;scSeed=function(){const d=_scSeed85e(),ids=d.members.filter(m=>m.status==='activo').slice(0,6).map(m=>m.id);(d.events85||[]).forEach(e=>{if(e.id==='ev1')e.who=ids});return d};
+/* para la demo en vivo (/demo/): acceso a las versiones finales de estas funciones */
+window.OSSX={seed:()=>scSeed(),memberData:(d,m)=>clMemberData(d,m),pub:d=>sc85PubExtra(d),
+ demoStudent:()=>{if(!window.OSS_DEMO||!uid()||S.a)return;S.goals=EX_GOALS.slice();S.focus='comp';S.a=clone(EXAMPLE);S.example=false;seedExample();S.phaseApp=true;S.ob=null;S.profileDone=true;S.acctOpen=false;S.tab='hoy';S.view=null;save();render();pushState();try{RS79.at=0;clRestore79()}catch(e){}}};
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
