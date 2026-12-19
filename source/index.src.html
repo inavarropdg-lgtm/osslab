@@ -13187,12 +13187,49 @@ const _aj82=scAjustes;scAjustes=function(){let h=_aj82();const cloud=typeof clSt
   L('Todo se guarda en tu cuenta de academia: entra con tu email desde cualquier dispositivo y lo tienes. Si quieres, descarga además una copia en un archivo.','Everything is saved to your academy account: sign in with your email on any device. You can also download a copy to a file.'));
  return h};
 
+/* ================= v83 · Varias escuelas con la misma cuenta ================= */
+/* Cada escuela nueva: nombre distinto, código propio sacado del nombre y cuestionario desde cero. */
+const MS83_K='osslab-acad83';
+function ms83Pick(id){try{id?localStorage.setItem(MS83_K,id):localStorage.removeItem(MS83_K)}catch(e){}}
+function ms83Picked(){try{return localStorage.getItem(MS83_K)||''}catch(e){return ''}}
+const MS83={list:null,form:false,busy:false,err:''};
+const _clSA83=clStaffAcademies;clStaffAcademies=function(){return _clSA83().then(rows=>{rows=(rows||[]).filter(r=>r&&r.academies);MS83.list=rows;const p=ms83Picked();
+ if(p){const i=rows.findIndex(r=>r.academy_id===p);if(i>0)rows.unshift(rows.splice(i,1)[0])}return rows})};
+function ms83Strip(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 ]+/g,' ')}
+const MS83_STOP=new Set(['ACADEMIA','ACADEMY','ESCUELA','SCHOOL','CLUB','TEAM','EQUIPO','GIMNASIO','GYM','JIU','JITSU','JIUJITSU','BJJ','BRAZILIAN','BRASILENO','GRAPPLING','MMA','DE','DEL','LA','EL','LOS','LAS','Y','THE','AND','OF','CENTRO','DOJO']);
+function ms83Base(name){const w=ms83Strip(name).split(/\s+/).filter(x=>x&&!MS83_STOP.has(x));const pick=(w.sort((a,b)=>b.length-a.length)[0]||'').slice(0,8);return pick.length>=3?pick:''}
+function ms83Code(name){const base=ms83Base(name),cands=base?[base,...[2,3,4,5,6,7,8,9].map(n=>base.slice(0,7)+n)]:[];
+ const rnd=()=>Math.random().toString(36).slice(2,7).toUpperCase().replace(/[^A-Z0-9]/g,'X');
+ const tryN=i=>{const c='OSS-'+(i<cands.length?cands[i]:rnd());return codeOk61(c).then(ex=>ex?(i<cands.length+5?tryN(i+1):'OSS-'+rnd()+rnd()):c).catch(()=>'OSS-'+rnd())};return tryN(0)}
+clCreateAcademy=function(name,city){name=String(name||'').trim();
+ return ms83Code(name).then(code=>sbA('/rest/v1/rpc/create_academy',{method:'POST',body:{p_name:name,p_city:city||'',p_code:code}})).then(id=>{if(id&&typeof id==='string')ms83Pick(id);SU.wz=null;return clOpenStaff()})};
+function ms83Html(){const cur=SC.acc[SC.cur],curId=cur&&cur.cloud&&cur.cloud.id,list=MS83.list||[];
+ return `<section class="sc-card ms83" id="ms83"><h2>${ic('Building2')} ${L('Tus escuelas','Your schools')}</h2>
+<p class="sc-hint">${L('Con esta cuenta puedes llevar varias escuelas. Cada una tiene su código para alumnos y su propio cuestionario y plan.','With this account you can run several schools. Each has its own student code, questionnaire and plan.')}</p>
+<div class="ms83-l">${list.map(r=>{const a=r.academies,on=r.academy_id===curId;return `<div class="ms83-r${on?' on':''}"><span><b>${esc(a.name)}</b><small>${esc(a.code)}${a.city?' · '+esc(a.city):''}</small></span>${on?`<em>${L('Abierta','Open')}</em>`:`<button class="sc-btn sm" data-sc="ms83-open" data-v="${esc(r.academy_id)}">${L('Abrir','Open')}</button>`}</div>`}).join('')||`<p class="sc-hint">${L('Cargando…','Loading…')}</p>`}</div>
+${MS83.form?`<div class="ms83-f"><label class="sc-fl">${L('Nombre de la nueva escuela','New school name')}<input id="ms83-n" autocomplete="off" placeholder="${L('Ej. Electi Kids San Juan','e.g. Electi Kids San Juan')}"></label><label class="sc-fl">${L('Ciudad','City')}<input id="ms83-c" autocomplete="off"></label>
+${MS83.err?`<p class="sc-err" role="alert">${esc(MS83.err)}</p>`:''}<div class="sc-sa"><button class="sc-btn" data-sc="ms83-cancel">${L('Cancelar','Cancel')}</button><button class="sc-btn pri" data-sc="ms83-create"${MS83.busy?' disabled':''}>${MS83.busy?L('Creando…','Creating…'):L('Crear y empezar el cuestionario','Create and start the questionnaire')}</button></div></div>`
+:`<button class="sc-btn pri" data-sc="ms83-new">+ ${L('Nueva escuela','New school')}</button>`}</section>`}
+const _aj83=scAjustes;scAjustes=function(){const h=_aj83();if(!(typeof clStaffAcc==='function'&&clStaffAcc()))return h;if(MS83.list==null&&!MS83.loading){MS83.loading=1;clStaffAcademies().then(()=>{MS83.loading=0;if(SC.on)scRe()}).catch(()=>{MS83.loading=0})}return ms83Html()+h};
+const _scAct83=scAct;scAct=function(a,v,el){
+ if(a==='ms83-new'){MS83.form=true;MS83.err='';scRe();scFocus('#ms83-n');return}
+ if(a==='ms83-cancel'){MS83.form=false;MS83.err='';scRe();return}
+ if(a==='ms83-open'){ms83Pick(v);MS83.list=null;SU.wz=null;clOpenStaff().then(ok=>{if(ok){SU.view='panel';scRe()}});return}
+ if(a==='ms83-create'){const n=(document.getElementById('ms83-n')||{}).value||'',c=(document.getElementById('ms83-c')||{}).value||'',nm=n.trim();
+  if(nm.length<3){MS83.err=L('Escribe el nombre de la escuela.','Enter the school name.');scRe();scFocus('#ms83-n');return}
+  if((MS83.list||[]).some(r=>ms83Strip(r.academies.name).trim()===ms83Strip(nm).trim())){MS83.err=L('Ya tienes una escuela con ese nombre. Usa otro distinto.','You already have a school with that name. Use a different one.');scRe();return}
+  MS83.busy=true;MS83.err='';scRe();
+  clCreateAcademy(nm,c.trim()).then(ok=>{MS83.busy=false;MS83.form=false;MS83.list=null;if(!ok){MS83.err=L('No se pudo abrir la escuela nueva.','Could not open the new school.')}scRe()})
+   .catch(e=>{MS83.busy=false;MS83.err=/nombre_repetido/.test(String(e.message||e))?L('Ya tienes una escuela con ese nombre. Usa otro distinto.','You already have a school with that name.'):L('No se pudo crear. Prueba otra vez.','Could not create it. Try again.');scRe()});return}
+ return _scAct83(a,v,el)};
+
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
 
 </script>
 
+<style id="v83css">.ms83 .ms83-l{display:grid;gap:8px;margin:6px 0 12px}.ms83 .ms83-r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}.ms83 .ms83-r.on{box-shadow:inset 0 0 0 2px rgb(34 193 241)}.ms83 .ms83-r span{display:grid}.ms83 .ms83-r small{opacity:.7;letter-spacing:.03em}.ms83 .ms83-r em{font-style:normal;font-weight:700;color:rgb(34 193 241);font-size:13px}.ms83 .ms83-f{display:grid;gap:8px}</style>
 <style id="v81css">#tv81{position:fixed;inset:0;z-index:100004;display:flex;align-items:flex-end;justify-content:center;background:rgb(6 8 11 / .7);animation:tv81f .2s}@keyframes tv81f{from{opacity:0}}#tv81 .tv81-c{position:relative;width:100%;max-width:520px;max-height:88vh;overflow:auto;background:rgb(14 18 23);color:rgb(236 239 241);border-radius:22px 22px 0 0;padding:22px 18px 26px;box-shadow:0 -10px 40px rgb(0 0 0 / .5);animation:tv81u .28s cubic-bezier(.2,.9,.3,1.1)}@keyframes tv81u{from{transform:translateY(40px)}}
 #tv81 h2{margin:2px 0 4px;font:800 22px Outfit,Inter,sans-serif}#tv81 .tv81-k{margin:0;font-size:13px;opacity:.75}#tv81 .tv81-s{margin:0 0 12px;opacity:.8}#tv81 .tv81-x{position:absolute;z-index:2;right:12px;top:12px;width:40px;height:40px;border:0;border-radius:12px;background:rgb(255 255 255 / .08);color:inherit;font-size:16px;cursor:pointer}
 #tv81 .tv81-r{border:1px solid rgb(255 255 255 / .12);border-radius:16px;padding:14px;margin:0 0 10px}#tv81 .tv81-r.ok{border-color:rgb(34 193 241)}#tv81 .tv81-r h3{display:flex;gap:8px;align-items:center;margin:0 0 4px;font-size:16px}#tv81 .tv81-r h3 svg{width:18px;height:18px}#tv81 .tv81-r p{margin:0 0 8px;font-size:14px;opacity:.85}

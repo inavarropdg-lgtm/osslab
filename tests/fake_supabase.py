@@ -215,6 +215,10 @@ class FakeSupabase:
                 self.t['join_requests'].append(r)
                 return send(r['id'])
             if fn == 'create_academy':
+                nm = (body.get('p_name') or '').strip().lower()
+                mine = {s['academy_id'] for s in self.t['academy_staff'] if s['user_id'] == uid}
+                if any(a['id'] in mine and a['name'].strip().lower() == nm for a in self.t['academies']):
+                    return err(400, 'nombre_repetido')
                 aid = self.add_academy(uid, body['p_name'], body.get('p_city'), body['p_code'].strip().upper())
                 return send(aid)
             if fn == 'leave_academy':
