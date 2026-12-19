@@ -11923,7 +11923,7 @@ function sbA(path,opt){return ensureFresh().then(()=>sb(path,opt))}
 function clStaffAcc(){scLoad();const A=SC.acc[SC.cur];return SC.on&&A&&A.cloud&&A.cloud.staff?A:null}
 
 /* Academia real de partida: datos y horario de Guardia Electi, sin alumnos inventados */
-function scReal(name,city,code){const d=scBlank(name||'Guardia Electi Jiu-Jitsu',city||'El Campello');d.school.code=code||DEMO_CODE;
+function scReal(name,city,code){const d=scBlank(name||'Guardia Electi Jiu-Jitsu',city||((code||DEMO_CODE)===DEMO_CODE?'El Campello':''));d.school.code=code||DEMO_CODE;
  if(d.school.code===DEMO_CODE){Object.assign(d.school,{web:'guardiaelecti.com',tag:'Disciplina en el dojo, fuerza en el gimnasio, éxito en la vida.',hours:'365 días · 6:30-23:00',gym:'2 salas de musculación'});
   Object.assign(d.cfg,{done:true,type:['bjj','nogi','mma'],students:['hobby','comp'],levels:['blanco','azul','morado'],style:['tecnico','juego'],mode:'cinturon',dur:60,days:[0,1,2,3,4,5]});
   d.classes=GE_CLS.map(c=>({id:c.id,name:c.n,dow:c.dow,time:c.t,dur:60,grp:c.g,cap:c.g==='blanco'?24:30,mod:c.mod==='nogi'?'nogi':c.mod==='mma'?'mma':undefined}))}
